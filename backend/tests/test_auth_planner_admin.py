@@ -78,3 +78,23 @@ def test_admin_password_follows_env_and_default_disabled_on_render(monkeypatch):
         monkeypatch.setattr(settings, "admin_password", "change-me-admin")
         monkeypatch.delenv("RENDER", raising=False)
         sync_admin(db); db.commit(); db.close()
+
+
+def test_llm_status_and_test_endpoint_without_key(client):
+    tok = client.post("/api/auth/login", json={"email": "admin@billsach.local", "password": "change-me-admin"}).json()
+    admin_headers = {"Authorization": "Bearer " + tok["token"]}
+    f = client.get("/api/admin/freshness", headers=admin_headers).json()
+    assert f["llm"]["enabled"] is False and f["llm"]["model"]
+    r = client.post("/api/admin/llm-test", headers=admin_headers, json={}).json()
+    assert r["engine"] == "template"  # no key: templates, nothing breaks
+
+
+def test_llm_failure_is_reported_not_raised(monkeypatch):
+    from app.config import settings
+    from app.services import llm
+    monkeypatch.setattr(settings, "gemini_api_key", "fake-key-for-test")
+    def boom(*a, **k): raise llm.httpx.ConnectError("unreachable")
+    monkeypatch.setattr(llm.httpx, "post", boom)
+    text, engine = llm.rephrase({"x": "y"}, "fallback", "en")
+    assert (text, engine) == ("fallback", "template")
+    assert "ConnectError" in llm.status()["last_error"] and "fake-key-for-test" not in llm.status()["last_error"]

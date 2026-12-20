@@ -7,7 +7,7 @@ function Fit({ pts }: { pts: [number, number][] }) {
   useEffect(() => { if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 12, animate: false }) }, [JSON.stringify(pts)])
   return null
 }
-const col: Record<string, string> = { government: '#0f4c4a', private_nabh: '#e8890c', private_non_nabh: '#5a9e98' }
+const col: Record<string, string> = { government: '#0f4c4a', private_nabh: '#e8890c', private_non_nabh: '#5a9e98', private_unstated: '#b5651d' }
 export default function HospitalMap({ hospitals, home, selected = [] }: { hospitals: any[]; home?: any; selected?: string[] }) {
   const { t } = useI18n()
   const pts: [number, number][] = hospitals.map(h => [h.lat, h.lon])

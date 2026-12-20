@@ -7,7 +7,7 @@
 
 There is also a voice/text **assistant**: hard-coded emergency rules run first, then a classifier suggests a medical department (never a diagnosis). It works with **no API key**.
 
-> **Data status.** **CGHS rates are official**: 1,998 rows each from the CGHS 2025 Y-city (Tier II) and Z-city (Tier III) lists, notified 03.10.2025 and effective 13.10.2025. Every row was checked by a second, independent extraction ([docs/DATA_CHECK.md](docs/DATA_CHECK.md)). **The hospital list is still a fictional PLACEHOLDER** until the National Hospital Directory CSV is added (see [Loading real data](#loading-real-data)), and the app shows an orange banner saying so.
+> **Data status. All data is real.** **CGHS rates**: 1,998 rows each from the CGHS 2025 Y-city (Tier II) and Z-city (Tier III) lists, notified 03.10.2025 and effective 13.10.2025, every row checked by a second, independent extraction ([docs/DATA_CHECK.md](docs/DATA_CHECK.md)). **Hospitals**: 302 hospitals from the National Hospital Directory (data.gov.in, "National Hospital Directory with Geo Code"): Indore 195, Bhopal 103, Sehore 2, Vidisha 2. The directory leaves most fields empty for these districts: only 27 hospitals (all private, all in Indore) state their type, and none state NABH accreditation or emergency services. Those fields show "Not available", and hospitals without a stated type get no cost estimate. Raisen's only listed hospital has coordinates in another state, so it was skipped.
 
 | Home (हिंदी) | Assistant | Hospitals + Ilaaj Yatra | Compare 3 |
 |---|---|---|---|
@@ -102,6 +102,11 @@ The CGHS PDFs are already parsed into `data/processed/` and committed; the PDFs 
 | National Hospital Directory CSV | data.gov.in "Hospital Directory" / AIKosh | `python scripts/load_hospitals.py data/raw/<file>.csv` |
 
 The parser writes `data/processed/cghs_rates.csv`, `data/processed/ward_rules.json` (general ward −5%, private ward +5%, as written in the PDF) and `docs/DATA_CHECK.md` (15 random rows with page numbers, plus the 15 treatments' pinned CGHS codes, for you to verify). `python scripts/verify_cghs.py` re-checks every row with a second extractor. Then go to **Admin → Reload data files** or restart the app; the app switches from placeholder to real data automatically. Commit `data/processed/*` so Render uses the real data.
+
+**Hospitals.** `load_hospitals.py` keeps only Madhya Pradesh rows in our five districts. It skips rows with no coordinates, coordinates more than 80 km from the district centre, or exact duplicates, and prints how many it skipped and why. A hospital whose type is not stated gets category "Not available" and no cost estimate. Commit `data/processed/hospitals.csv` and push: on the next start the placeholder hospitals are replaced automatically, even on an existing database, and the orange banner disappears.
+
+## Gemini (optional)
+Get a key at Google AI Studio (aistudio.google.com → Get API key), then set `GEMINI_API_KEY` in `.env` locally or in Render → service → Environment. `GEMINI_MODEL` defaults to `gemini-flash-latest`. **Admin → Data freshness** shows whether a key is set and what the last call did, and **Test Gemini** sends one harmless sentence and shows the answer or the exact error. Gemini only rephrases the assistant's reply; prices and flags never come from it. If it fails, the app falls back to templates.
 
 ## Repository map
 `backend/` API · `frontend/` app · `ml/` classifier (`train.py`, `metrics.json`, `handwritten_test.csv`) · `data/` (`assumptions.json`, `treatments.json`, `cities.json`, `sample_bills/`, `placeholder/`) · `scripts/` parsers · `e2e/` demo-flow test · `docs/` (`DEMO_SCRIPT.md`, `PPT_CONTENT.md`, `DATA_CHECK.md`) · `CLAUDE.md` strict project rules.

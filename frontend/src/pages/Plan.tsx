@@ -11,7 +11,7 @@ import { loadInputs, saveInputs, type Inputs } from '../lib/state'
 // default compare set: best-ranked hospital of each category, so the user sees government vs private side by side
 function pickDiverse(results: any[]) {
   const out: string[] = []
-  for (const c of ['government', 'private_non_nabh', 'private_nabh']) { const h = results.find(x => x.hospital.category === c); if (h) out.push(h.hospital.id) }
+  for (const c of ['government', 'private_non_nabh', 'private_nabh', 'private_unstated']) { const h = results.find(x => x.hospital.category === c); if (h) out.push(h.hospital.id) }
   for (const x of results) if (out.length < 3 && !out.includes(x.hospital.id)) out.push(x.hospital.id)
   return out.slice(0, 3)
 }

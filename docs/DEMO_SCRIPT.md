@@ -15,4 +15,4 @@
 
 **Backup if the network fails:** everything except voice and map tiles works offline-from-AI. No API key is needed. If voice is not available, type the sentence.
 
-**If asked "is this real data?":** "The CGHS rates are official: all 3,996 rows from the October 2025 Y and Z city lists, each verified twice. The orange banner tells you the hospital list is still placeholder, because the directory download needs a data.gov.in key. The loader is ready, and Admin → Reload swaps the data with no code change."
+**If asked "is this real data?":** "Yes, all of it. The CGHS rates are the official October 2025 Y and Z city lists, all 3,996 rows verified twice. The hospitals are the 302 from the National Hospital Directory in our districts. Where the directory leaves a field empty, such as NABH status or emergency services, we show 'Not available' instead of guessing."
