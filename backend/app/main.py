@@ -17,7 +17,7 @@ async def lifespan(app):
     if settings.jwt_secret == "dev-only-change-me" and os.getenv("RENDER"):
         raise RuntimeError("Set JWT_SECRET in the environment")
     if settings.admin_password == "change-me-admin":
-        logging.getLogger("billsach").warning("ADMIN_PASSWORD is the default. Set it in .env before deploying.")
+        logging.getLogger("billsach").warning("ADMIN_PASSWORD is the default. Set it in .env (locally) or the host's environment settings; on Render admin login stays disabled until you do.")
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         seed(db)
