@@ -1,9 +1,9 @@
 """Loads reference data into the DB. Real data (data/processed) wins over placeholder (data/placeholder)."""
-import csv, json
+import csv, json, os
 from sqlalchemy.orm import Session
 from ..config import DATA
 from ..models import Hospital, CghsRate, Setting, DataSource, User
-from ..security import hash_password
+from ..security import hash_password, verify_password
 from ..config import settings
 
 def _pick(name):
@@ -61,9 +61,28 @@ def seed(db: Session, force: bool = False):
         v = dict(a.value); v["ward_multipliers"] = load_assumptions()["ward_multipliers"]; a.value = v  # adopt ward rules read from the PDF
     if force or a is None:
         db.merge(Setting(key="assumptions", value=load_assumptions(), updated_by="seed"))
-    if db.query(User).filter_by(email=settings.admin_email).first() is None:
-        db.add(User(email=settings.admin_email, password_hash=hash_password(settings.admin_password), role="admin"))
+    sync_admin(db)
     db.commit()
+
+DEFAULT_ADMIN_PASSWORD = "change-me-admin"
+
+def sync_admin(db: Session):
+    """Keep the admin account in step with ADMIN_PASSWORD.
+    Changing ADMIN_PASSWORD and restarting updates the password. On a public deploy
+    (RENDER set) the published default password is never accepted: admin login stays
+    disabled until a real ADMIN_PASSWORD is set."""
+    default = settings.admin_password == DEFAULT_ADMIN_PASSWORD
+    usable = not (default and os.getenv("RENDER"))
+    admin = db.query(User).filter_by(email=settings.admin_email).first()
+    if admin is None:
+        if usable:
+            db.add(User(email=settings.admin_email, password_hash=hash_password(settings.admin_password), role="admin"))
+        return
+    if not usable:
+        admin.password_hash = "!disabled"
+    elif admin.password_hash == "!disabled" or not verify_password(settings.admin_password, admin.password_hash):
+        admin.password_hash = hash_password(settings.admin_password)
+    admin.role = "admin"
 
 def treatments():
     return json.loads((DATA / "treatments.json").read_text())["treatments"]

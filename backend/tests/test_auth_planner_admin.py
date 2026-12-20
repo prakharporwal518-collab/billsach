@@ -48,3 +48,33 @@ def test_admin(client):
     hs["phone"] = "0755-000000"
     hs = {k: v for k, v in hs.items() if k not in ("id", "is_placeholder", "updated_at")}
     assert client.put("/api/admin/hospitals/ph-01", json=hs, headers=h).json()["phone"] == "0755-000000"
+
+
+def test_admin_password_follows_env_and_default_disabled_on_render(monkeypatch):
+    from app.db import SessionLocal
+    from app.config import settings
+    from app.models import User
+    from app.security import verify_password
+    from app.services.data_loader import sync_admin
+    db = SessionLocal()
+    try:
+        # Changing ADMIN_PASSWORD updates the existing admin.
+        monkeypatch.setattr(settings, "admin_password", "a-new-strong-pass-1")
+        sync_admin(db); db.commit()
+        admin = db.query(User).filter_by(email=settings.admin_email).one()
+        assert verify_password("a-new-strong-pass-1", admin.password_hash)
+        # On Render, the published default password disables admin login.
+        monkeypatch.setenv("RENDER", "true")
+        monkeypatch.setattr(settings, "admin_password", "change-me-admin")
+        sync_admin(db); db.commit()
+        db.refresh(admin)
+        assert not verify_password("change-me-admin", admin.password_hash)
+        # Setting a real password re-enables it.
+        monkeypatch.setattr(settings, "admin_password", "another-strong-pass-2")
+        sync_admin(db); db.commit()
+        db.refresh(admin)
+        assert verify_password("another-strong-pass-2", admin.password_hash)
+    finally:
+        monkeypatch.setattr(settings, "admin_password", "change-me-admin")
+        monkeypatch.delenv("RENDER", raising=False)
+        sync_admin(db); db.commit(); db.close()
