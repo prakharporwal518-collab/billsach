@@ -7,7 +7,7 @@ from .config import settings, ROOT
 from .db import Base, engine, SessionLocal
 from . import models  # noqa: F401
 from .services.data_loader import seed
-from .routers import meta, costs, assistant, billcheck
+from .routers import meta, costs, assistant, billcheck, auth, planner, admin
 
 app = FastAPI(title="BillSach API", version="1.0")
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",")],
@@ -29,7 +29,7 @@ async def limit_body(request: Request, call_next):
     resp.headers["Referrer-Policy"] = "no-referrer"
     return resp
 
-for r in (meta, costs, assistant, billcheck):
+for r in (meta, costs, assistant, billcheck, auth, planner, admin):
     app.include_router(r.router)
 
 DIST = ROOT / "frontend" / "dist"
