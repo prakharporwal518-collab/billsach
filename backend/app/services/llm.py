@@ -24,21 +24,33 @@ def _numbers(s: str) -> set[str]:
 BUSY = {429, 500, 502, 503, 504}
 
 def _call(body: dict) -> str:
-    """Main model, one retry if Google says it is busy, then the lighter fallback model. Other errors fail at once."""
+    """Main model, one retry if Google says it is busy, then the lighter fallback model. A timeout skips straight to the
+    fallback (a slow model is not retried, so the user waits at most about 12 s). Other errors fail at once."""
     plan = [(settings.gemini_model, 0), (settings.gemini_model, 1.0)]
     if settings.gemini_fallback_model and settings.gemini_fallback_model != settings.gemini_model:
         plan.append((settings.gemini_fallback_model, 0))
+    plan_skip = None
     for n, (model, wait) in enumerate(plan):
+        if model == plan_skip:
+            continue
         time.sleep(wait)
-        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                       headers={"x-goog-api-key": settings.gemini_api_key}, json=body, timeout=6)
-        if r.status_code in BUSY and n < len(plan) - 1:
+        last = n == len(plan) - 1
+        try:
+            r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                           headers={"x-goog-api-key": settings.gemini_api_key}, json=body, timeout=6)
+        except httpx.TimeoutException:
+            if last:
+                raise
+            log.info("Gemini %s timed out, trying the next option", model)
+            plan_skip = model  # a slow model is skipped, not retried: go straight to the fallback
+            continue
+        if r.status_code in BUSY and not last:
             log.info("Gemini %s busy (%s), trying again", model, r.status_code)
             continue
         r.raise_for_status()
         STATUS["model_used"] = model
         return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-    raise RuntimeError("unreachable")
+    raise RuntimeError("Gemini timed out on every model")
 
 def rephrase(facts: dict, fallback: str, lang: str = "en") -> tuple[str, str]:
     """Returns (text, engine) where engine is 'template' or 'gemini'."""

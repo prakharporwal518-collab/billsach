@@ -119,3 +119,30 @@ def test_llm_retries_when_busy_then_uses_fallback(monkeypatch):
     text, engine = llm.rephrase({"suggested_department": "Orthopaedics"}, "fallback", "en")
     assert engine == "gemini" and calls == [settings.gemini_model, settings.gemini_model, settings.gemini_fallback_model]
     assert llm.status()["model_used"] == settings.gemini_fallback_model
+
+
+def test_llm_timeout_skips_to_fallback(monkeypatch):
+    from app.config import settings
+    from app.services import llm
+    monkeypatch.setattr(settings, "gemini_api_key", "fake-key-for-test")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    calls = []
+    class R:
+        status_code = 200
+        def raise_for_status(self): pass
+        def json(self): return {"candidates": [{"content": {"parts": [{"text": "Please see an orthopaedics doctor."}]}}]}
+    def post(url, **k):
+        model = url.split("/models/")[1].split(":")[0]
+        calls.append(model)
+        if model == settings.gemini_model:
+            raise llm.httpx.ReadTimeout("slow")
+        return R()
+    monkeypatch.setattr(llm.httpx, "post", post)
+    text, engine = llm.rephrase({"suggested_department": "Orthopaedics"}, "fallback", "en")
+    assert engine == "gemini" and calls == [settings.gemini_model, settings.gemini_fallback_model]  # slow model not retried
+    # No fallback model: a timeout ends in templates with a clear message.
+    calls.clear()
+    monkeypatch.setattr(settings, "gemini_fallback_model", "")
+    text, engine = llm.rephrase({"suggested_department": "Orthopaedics"}, "fallback", "en")
+    assert (text, engine) == ("fallback", "template") and calls == [settings.gemini_model]
+    assert "timed out" in llm.status()["last_error"]
