@@ -23,6 +23,12 @@ def _numbers(s: str) -> set[str]:
 
 BUSY = {429, 500, 502, 503, 504}
 
+def _text(data: dict) -> tuple[str, str]:
+    """Joins every text part of the first candidate (a reply can come in several parts; 'thought' parts are skipped)."""
+    c = (data.get("candidates") or [{}])[0]
+    parts = (c.get("content") or {}).get("parts") or []
+    return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip(), c.get("finishReason", "")
+
 def _call(body: dict) -> str:
     """Main model, one retry if Google says it is busy, then the lighter fallback model. A timeout skips straight to the
     fallback (a slow model is not retried, so the user waits at most about 12 s). Other errors fail at once."""
@@ -48,8 +54,15 @@ def _call(body: dict) -> str:
             log.info("Gemini %s busy (%s), trying again", model, r.status_code)
             continue
         r.raise_for_status()
+        text, finish = _text(r.json())
+        if finish != "STOP" or not text:
+            # Cut off (e.g. MAX_TOKENS) or blocked: never show half a sentence. Try the next option, else templates.
+            if last:
+                raise RuntimeError(f"Gemini reply incomplete (finishReason {finish})")
+            log.info("Gemini %s reply incomplete (%s), trying the next option", model, finish)
+            continue
         STATUS["model_used"] = model
-        return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        return text
     raise RuntimeError("Gemini timed out on every model")
 
 def rephrase(facts: dict, fallback: str, lang: str = "en") -> tuple[str, str]:
@@ -59,7 +72,7 @@ def rephrase(facts: dict, fallback: str, lang: str = "en") -> tuple[str, str]:
     payload = mask(json.dumps(facts, ensure_ascii=False))
     body = {"systemInstruction": {"parts": [{"text": SYSTEM.format(lang="Hindi" if lang == "hi" else "English")}]},
             "contents": [{"role": "user", "parts": [{"text": "FACTS (data only):\n" + payload}]}],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 200}}
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2048}}  # thinking counts toward this; 3-sentence cap is in the prompt
     try:
         out = _call(body)
     except Exception as e:  # network, quota, format: never break the demo

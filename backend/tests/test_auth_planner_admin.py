@@ -111,7 +111,7 @@ def test_llm_retries_when_busy_then_uses_fallback(monkeypatch):
         def raise_for_status(self):
             if self.status_code >= 400:
                 raise llm.httpx.HTTPStatusError(str(self.status_code), request=None, response=self)
-        def json(self): return {"candidates": [{"content": {"parts": [{"text": "Please see an orthopaedics doctor."}]}}]}
+        def json(self): return {"candidates": [{"content": {"parts": [{"text": "Please see an orthopaedics doctor."}]}, "finishReason": "STOP"}]}
     def post(url, **k):
         calls.append(url.split("/models/")[1].split(":")[0])
         return R(503 if len(calls) < 3 else 200)
@@ -130,7 +130,7 @@ def test_llm_timeout_skips_to_fallback(monkeypatch):
     class R:
         status_code = 200
         def raise_for_status(self): pass
-        def json(self): return {"candidates": [{"content": {"parts": [{"text": "Please see an orthopaedics doctor."}]}}]}
+        def json(self): return {"candidates": [{"content": {"parts": [{"text": "Please see an orthopaedics doctor."}]}, "finishReason": "STOP"}]}
     def post(url, **k):
         model = url.split("/models/")[1].split(":")[0]
         calls.append(model)
@@ -146,3 +146,31 @@ def test_llm_timeout_skips_to_fallback(monkeypatch):
     text, engine = llm.rephrase({"suggested_department": "Orthopaedics"}, "fallback", "en")
     assert (text, engine) == ("fallback", "template") and calls == [settings.gemini_model]
     assert "timed out" in llm.status()["last_error"]
+
+
+
+def test_llm_joins_parts_and_rejects_cut_off_replies(monkeypatch):
+    from app.config import settings
+    from app.services import llm
+    monkeypatch.setattr(settings, "gemini_api_key", "fake-key-for-test")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    replies = []
+    class R:
+        status_code = 200
+        def __init__(self, d): self.d = d
+        def raise_for_status(self): pass
+        def json(self): return self.d
+    monkeypatch.setattr(llm.httpx, "post", lambda url, **k: R(replies.pop(0)))
+    # Reply split into parts, with a thought part that must not be shown.
+    replies[:] = [{"candidates": [{"content": {"parts": [{"text": "thinking...", "thought": True}, {"text": "Please see the "},
+                                                         {"text": "orthopaedics department."}]}, "finishReason": "STOP"}]}]
+    assert llm.rephrase({"d": "Orthopaedics"}, "fallback", "en") == ("Please see the orthopaedics department.", "gemini")
+    # Main model cut off (MAX_TOKENS): its half sentence is never shown; the next option answers.
+    cut = {"candidates": [{"content": {"parts": [{"text": "department. Please note that this"}]}, "finishReason": "MAX_TOKENS"}]}
+    ok = {"candidates": [{"content": {"parts": [{"text": "Please see an orthopaedics doctor."}]}, "finishReason": "STOP"}]}
+    replies[:] = [cut, ok]
+    assert llm.rephrase({"d": "Orthopaedics"}, "fallback", "en") == ("Please see an orthopaedics doctor.", "gemini")
+    # Every option cut off: templates, with the reason in Admin.
+    replies[:] = [cut, cut, cut]
+    assert llm.rephrase({"d": "Orthopaedics"}, "fallback", "en") == ("fallback", "template")
+    assert "incomplete" in llm.status()["last_error"]
