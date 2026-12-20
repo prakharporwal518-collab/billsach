@@ -15,7 +15,7 @@ export function upcoming(plans: any[], hours = 72) {
 export default function Planner() {
   const { lang } = useI18n()
   const hi = lang === 'hi'
-  const { user } = useAuth()
+  const { user, ready } = useAuth()
   const [sp, setSp] = useSearchParams()
   const [plans, setPlans] = useState<any[] | null>(null), [open, setOpen] = useState<number | null>(null), [err, setErr] = useState<any>(null)
   const draft = loadDraft()
@@ -24,6 +24,7 @@ export default function Planner() {
   const createFromDraft = async () => {
     try { const p = await api('/api/plans', { body: { ...draft, lang } }); saveDraft(null); sp.delete('new'); setSp(sp); setOpen(p.id); load() } catch (e) { setErr(e) }
   }
+  if (!ready) return <Skeleton />
   if (!getToken() || !user) return <div className="space-y-4">
     <h1 className="text-2xl font-bold text-teal-900">{hi ? 'मेरी योजनाएँ' : 'My plans'}</h1>
     {draft && <div className="card bg-saffron-100/60"><p className="font-semibold">{draft.title}</p><p className="muted">{hi ? 'बजट' : 'Budget'}: {inr(draft.budget)}</p></div>}

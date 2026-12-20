@@ -1,10 +1,20 @@
 import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { api } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { upcoming } from './Planner'
 import { useI18n } from '../lib/i18n'
 import { Icon } from '../components/ui'
 
 export default function Home() {
   const { t, lang } = useI18n()
+  const { user } = useAuth()
+  const [soon, setSoon] = useState<any[]>([])
+  useEffect(() => { if (user) api('/api/plans').then(ps => setSoon(upcoming(ps, 48))).catch(() => {}) }, [user])
   return <div className="space-y-5">
+    {soon.length > 0 && <Link to="/planner" className="card block bg-saffron-100 border-saffron/40" role="status">
+      <p className="font-bold flex items-center gap-2"><Icon name="cal" />{lang === 'hi' ? 'रिमाइंडर' : 'Reminder'}</p>
+      {soon.map(r => <p key={r.id} className="text-sm">{new Date(r.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} — {r.title}</p>)}</Link>}
     <section className="pt-2">
       <h1 className="text-[1.75rem] leading-tight font-bold text-teal-900">{t('tagline')}</h1>
       <p className="mt-2 text-black/70">{lang === 'hi'

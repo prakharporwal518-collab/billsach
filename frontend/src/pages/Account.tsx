@@ -4,14 +4,15 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
 import Consent from '../components/Consent'
-import { ErrorBox } from '../components/ui'
+import { ErrorBox, Skeleton } from '../components/ui'
 
 export default function Account() {
   const { t, lang } = useI18n()
   const hi = lang === 'hi'
-  const { user, logout, refresh } = useAuth()
+  const { user, ready, logout, refresh } = useAuth()
   const nav = useNavigate()
   const [err, setErr] = useState<any>(null), [msg, setMsg] = useState('')
+  if (!ready) return <Skeleton />
   if (!user) return <Navigate to="/login" />
   const exportData = async () => {
     const d = await api('/api/auth/export'); const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }))

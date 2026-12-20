@@ -9,15 +9,23 @@ from . import models  # noqa: F401
 from .services.data_loader import seed
 from .routers import meta, costs, assistant, billcheck, auth, planner, admin
 
-app = FastAPI(title="BillSach API", version="1.0")
-app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",")],
-                   allow_methods=["*"], allow_headers=["*"])
+import logging, os
+from contextlib import asynccontextmanager
 
-@app.on_event("startup")
-def startup():
+@asynccontextmanager
+async def lifespan(app):
+    if settings.jwt_secret == "dev-only-change-me" and os.getenv("RENDER"):
+        raise RuntimeError("Set JWT_SECRET in the environment")
+    if settings.admin_password == "change-me-admin":
+        logging.getLogger("billsach").warning("ADMIN_PASSWORD is the default. Set it in .env before deploying.")
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         seed(db)
+    yield
+
+app = FastAPI(title="BillSach API", version="1.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",")],
+                   allow_methods=["*"], allow_headers=["*"])
 
 @app.middleware("http")
 async def limit_body(request: Request, call_next):
@@ -27,6 +35,8 @@ async def limit_body(request: Request, call_next):
     resp = await call_next(request)
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=()"
     return resp
 
 for r in (meta, costs, assistant, billcheck, auth, planner, admin):

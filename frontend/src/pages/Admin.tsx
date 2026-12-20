@@ -6,13 +6,14 @@ import { ErrorBox, Skeleton, useMeta } from '../components/ui'
 
 const FIELDS = ['name', 'city', 'district', 'lat', 'lon', 'category', 'specialties', 'emergency_24x7', 'nabh', 'phone', 'address', 'source'] as const
 export default function Admin() {
-  const { user } = useAuth()
+  const { user, ready } = useAuth()
   const { reload: reloadMeta } = useMeta()
   const [fresh, setFresh] = useState<any>(null), [hs, setHs] = useState<any[]>([]), [ass, setAss] = useState(''), [edit, setEdit] = useState<any>(null)
   const [err, setErr] = useState<any>(null), [msg, setMsg] = useState('')
   const load = () => Promise.all([api('/api/admin/freshness'), api('/api/admin/hospitals'), api('/api/admin/assumptions')])
     .then(([f, h, a]) => { setFresh(f); setHs(h); setAss(JSON.stringify(a.value, null, 2)) }).catch(setErr)
   useEffect(() => { if (user?.role === 'admin') load() }, [user])
+  if (!ready) return <Skeleton />
   if (!user) return <Navigate to="/admin/login" />
   if (user.role !== 'admin') return <ErrorBox error="Admin only" />
   const ok = (m: string) => { setMsg(m); setErr(null); setTimeout(() => setMsg(''), 3000); load(); reloadMeta() }
