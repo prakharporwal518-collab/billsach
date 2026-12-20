@@ -17,6 +17,17 @@ def match_rate(query: str, rates: list[dict], tier: str, min_score: float = 62) 
         return None, float(best[1]) if best else 0.0
     return cand[best[2]], float(best[1])
 
+def find_row(item: dict, rates: list[dict], tier: str, min_score: float) -> tuple[dict | None, float]:
+    """Pinned CGHS code first (verified row); fuzzy query only as fallback. Explicit cghs_code=None means 'no benchmark exists'."""
+    if "cghs_code" in item and item["cghs_code"] is None:
+        return None, 0.0
+    code = item.get("cghs_code")
+    if code:
+        row = next((r for r in rates if r["tier"] == tier and r["code"] == code), None)
+        if row:
+            return row, 100.0
+    return match_rate(item["cghs_query"], rates, tier, min_score)
+
 def benchmark_source(row: dict) -> dict:
     ph = row.get("is_placeholder", False)
     return {"source": ("PLACEHOLDER (fictional) — " if ph else "") + f"CGHS {row['tier']}-city list, code {row['code']}" + (f", page {row['page']}" if row.get("page") else ""),
@@ -34,11 +45,12 @@ def base_rate(row: dict, base: str) -> float | None:
 def estimate(treatment: dict, tier: str, category: str, ward: str, rates: list[dict], A: dict) -> dict:
     """Itemised low/typical/high for one treatment, one city tier, one hospital category, one ward."""
     mult = A["category_multipliers"][category]
-    wm = A["ward_multipliers"].get(ward, 1.0)
-    ward_src = "CGHS ward rule" + ("" if A["ward_multipliers"].get("verified") else " (to verify against PDF)")
+    wm = A["ward_multipliers"].get(ward, 1.0) if treatment.get("ward_applies", True) else 1.0
+    ward_src = ("CGHS ward rule" + ("" if A["ward_multipliers"].get("verified") else " (to verify against PDF)")) if treatment.get("ward_applies", True) \
+        else "Day-care procedure: CGHS rate uniform irrespective of ward"
     min_score = A.get("match_min_score", {}).get("value", 62)
     lines, extras = [], []
-    row, score = match_rate(treatment["cghs_query"], rates, tier, min_score)
+    row, score = find_row(treatment, rates, tier, min_score)
     if row is None:
         return {"treatment_id": treatment["id"], "available": False, "label": EST, "lines": [], "extras": [],
                 "total": None, "message": "Not available: no CGHS benchmark found for this treatment"}
@@ -54,7 +66,7 @@ def estimate(treatment: dict, tier: str, category: str, ward: str, rates: list[d
                   "confidence": "low", "basis": f"CGHS benchmark x {mult['low']}/{mult['typical']}/{mult['high']} (our assumption)",
                   "source": f"Our assumption (assumptions.json v{A.get('version', '?')}) on {src['source']}", "date": A.get("version", "")})
     for ex in treatment.get("extras", []):
-        er, es = match_rate(ex["cghs_query"], rates, tier, min_score)
+        er, es = find_row(ex, rates, tier, min_score)
         qty = ex.get("qty", 1)
         item = {"label_en": ex["en"] + (f" x{qty}" if qty > 1 else ""), "label_hi": ex["hi"] + (f" x{qty}" if qty > 1 else ""), "qty": qty}
         if er is None:

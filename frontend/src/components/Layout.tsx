@@ -12,7 +12,7 @@ export default function Layout() {
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   const nav: [string, string, string][] = [['/', 'home', 'home'], ['/bill', 'bill', 'checkBill'], ['/plan', 'route', 'planTreatment'], ['/planner', 'cal', 'plans']]
   return <div className="min-h-dvh flex flex-col pb-20 md:pb-0">
-    {meta?.placeholder && <div className="bg-saffron text-white text-sm font-semibold px-4 py-2 text-center" role="status">{t('placeholder')}</div>}
+    {meta?.placeholder && <div className="bg-saffron text-white text-sm font-semibold px-4 py-2 text-center" role="status">{meta.sources.some((x: any) => x.name === 'cghs_rates' && x.is_placeholder) ? t('placeholder') : t('placeholderHosp')}</div>}
     <header className="bg-teal-800 text-white sticky top-0 z-[1000]">
       <div className="max-w-3xl mx-auto px-3 h-14 flex items-center gap-2">
         <Link to="/" className="flex items-center gap-2 font-bold text-lg"><img src="/favicon.svg" alt="" className="w-7 h-7" />BillSach</Link>

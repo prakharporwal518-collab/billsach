@@ -57,4 +57,7 @@ def ask(body: AskIn):
 def metrics():
     import json
     from ..config import ROOT
-    return json.loads((ROOT / "ml" / "metrics.json").read_text())
+    m = json.loads((ROOT / "ml" / "metrics.json").read_text())
+    bm = ROOT / "ml" / "bill_match_metrics.json"
+    m["bill_match"] = json.loads(bm.read_text()) if bm.exists() else None
+    return m

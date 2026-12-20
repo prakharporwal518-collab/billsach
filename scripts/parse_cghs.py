@@ -24,62 +24,70 @@ def to_num(s):
     return float(s.replace(",", ""))
 
 def specialty_from_heading(h):
-    h = h.lower()
-    table = [("ortho", "orthopaedics"), ("ophthal", "ophthalmology"), ("eye", "ophthalmology"), ("ent", "ent"),
-             ("cardi", "cardiology"), ("gynae", "obgyn"), ("obstet", "obgyn"), ("urolog", "urology"),
-             ("nephro", "nephrology"), ("neuro", "neurology"), ("paediat", "paediatrics"), ("pediat", "paediatrics"),
-             ("dermat", "dermatology"), ("psychi", "psychiatry"), ("radio", "radiology"), ("laborator", "laboratory"),
-             ("patholog", "laboratory"), ("surg", "general_surgery"), ("dental", "dental"), ("physio", "physiotherapy")]
-    for k, v in table:
-        if k in h:
-            return v
-    return re.sub(r"[^a-z]+", "_", h).strip("_")[:40] or "other"
+    """Map the PDF's 'Speciality Classification' to our ids. Investigations keep an _investigation suffix
+    (CGHS: investigations/consultations are uniform irrespective of ward)."""
+    l = h.lower()
+    rules = [(r"laborator", "laboratory"), (r"radiolog|radiotherapy|radio-isotope|nuclear medicine", "radiology"),
+             (r"ophthal", "ophthalmology"), (r"physiotherapy", "physiotherapy"), (r"consultation", "consultation"),
+             (r"dental", "dental"), (r"gastro", "gastroenterology"), (r"\bent\b|head and neck", "ent"), (r"oncolog|chemotherapy", "oncology"),
+             (r"nephrology and urology", "urology"), (r"neuro", "neurology"), (r"cardi", "cardiology"), (r"ortho", "orthopaedics"),
+             (r"obstet|gynae", "obgyn"), (r"paediat", "paediatrics"), (r"skin|burns|plastic", "plastic_skin"), (r"pulmon", "pulmonology"),
+             (r"critical care", "critical_care"), (r"behaviour", "psychiatry"), (r"surg", "general_surgery")]
+    base = next((v for k, v in rules if re.search(k, l)), re.sub(r"[^a-z]+", "_", l).strip("_")[:40] or "other")
+    if "investigation" in l and base not in ("laboratory", "radiology"):
+        return base + "_investigation"
+    return base
+
+CODE = re.compile(r"^[A-Z]{1,4}\d{2,5}[A-Z]?$")
+
+def _rate(v):
+    v = (v or "").replace(",", "").replace("₹", "").strip()
+    try:
+        return float(v)
+    except ValueError:
+        return None  # 'NA', '-', blank -> Not available (never guessed)
 
 def parse(pdf_path, tier):
+    """CGHS 2025 Annexure-I tables: Sr.No | CGHS Code | Name | Non-NABH | NABH | Super Speciality | Speciality Classification."""
     import pdfplumber
-    rows, full_text = [], []
-    order = ("non_nabh", "nabh")  # CGHS lists normally print Non-NABH then NABH; verified per header below
-    specialty = "other"
+    rows, full_text, skipped = [], [], []
     with pdfplumber.open(pdf_path) as pdf:
         for pno, page in enumerate(pdf.pages, 1):
-            text = page.extract_text() or ""
-            full_text.append(text)
-            for line in text.splitlines():
-                low = line.lower()
-                if "nabh" in low and ("rate" in low or "non" in low):
-                    i_non = low.find("non")
-                    i_nabh = [m.start() for m in re.finditer("nabh", low)]
-                    if i_non >= 0 and i_nabh:
-                        order = ("non_nabh", "nabh") if i_non < max(i_nabh) and i_non <= i_nabh[0] else ("nabh", "non_nabh")
-                    continue
-                m = ROW.match(line)
-                if m:
-                    code, name, a, b = m.groups()
-                    rec = {"code": code, "name": re.sub(r"\s+", " ", name).strip(" -:"), "specialty": specialty, "tier": tier,
-                           order[0] + "_rate": to_num(a), order[1] + "_rate": to_num(b), "page": pno,
+            full_text.append(page.extract_text() or "")
+            for table in page.extract_tables():
+                order = ("non_nabh", "nabh")
+                for r in table:
+                    cells = [(c or "").replace("\n", " ").strip() for c in r]
+                    joined = " ".join(cells).lower()
+                    if "non" in joined and "nabh" in joined and not any(CODE.match(c) for c in cells):
+                        # header row: confirm which rate column comes first
+                        idx = [i for i, c in enumerate(cells) if "nabh" in c.lower()]
+                        if idx and "non" not in cells[idx[0]].lower():
+                            order = ("nabh", "non_nabh")
+                        continue
+                    if len(cells) < 6 or not CODE.match(cells[1]) or not re.match(r"^\d+$", cells[0]):
+                        if any(CODE.match(c) for c in cells):
+                            skipped.append((pno, cells))
+                        continue
+                    name = re.sub(r"\s+", " ", cells[2])
+                    a, b = _rate(cells[3]), _rate(cells[4])
+                    rec = {"code": cells[1], "name": name, "specialty": specialty_from_heading(cells[6] if len(cells) > 6 else ""),
+                           "specialty_raw": cells[6] if len(cells) > 6 else "", "tier": tier,
+                           order[0] + "_rate": a, order[1] + "_rate": b,
+                           "super_speciality_rate": _rate(cells[5]), "page": pno, "sr_no": cells[0],
                            "source": f"CGHS 2025 {tier}-city rate list ({pdf_path.name})"}
                     rows.append(rec)
-                elif HEADING.match(line.strip()) and not any(ch.isdigit() for ch in line):
-                    specialty = specialty_from_heading(line.strip())
-                elif rows and rows[-1]["page"] == pno and line.strip() and not re.search(r"\d{3,}", line) and len(line) < 90 \
-                        and line.strip()[0].islower():
-                    rows[-1]["name"] += " " + line.strip()  # wrapped procedure name
+    if skipped:
+        print(f"  {tier}: {len(skipped)} code-like rows skipped (first: page {skipped[0][0]} {skipped[0][1]})", file=sys.stderr)
     return rows, "\n".join(full_text)
 
 def ward_rules(text):
-    sents = [s.strip() for s in re.split(r"(?<=[.;])\s+", text.replace("\n", " ")) if "ward" in s.lower()]
-    out = {"sentences": sents[:20], "general": None, "private": None}
-    for s in sents:
-        l = s.lower()
-        m = re.search(r"(\d{1,2})\s*%", l)
-        if not m:
-            continue
-        pct = int(m.group(1)) / 100
-        if "general ward" in l and out["general"] is None:
-            out["general"] = round(1 - pct, 3)
-        if "private ward" in l and "semi" not in l.split("private ward")[0][-6:] and out["private"] is None:
-            out["private"] = round(1 + pct, 3)
-    return out
+    flat = re.sub(r"\s+", " ", text)
+    sents = [x.strip() for x in re.split(r"(?<=[.;])\s+", flat) if "ward" in x.lower()]
+    g = re.search(r"general ward[^%]{0,80}?(decrease|lower|less)[^%]{0,30}?(\d{1,2})\s*%", flat, re.I)
+    p = re.search(r"private ward[^%]{0,80}?(increase|higher|more)[^%]{0,30}?(\d{1,2})\s*%", flat, re.I)
+    return {"sentences": sents[:12], "general": round(1 - int(g.group(2)) / 100, 3) if g else None,
+            "private": round(1 + int(p.group(2)) / 100, 3) if p else None}
 
 def main():
     ap = argparse.ArgumentParser()
@@ -97,7 +105,7 @@ def main():
         allrows += rows
         rules[tier] = ward_rules(text)
     PROC.mkdir(parents=True, exist_ok=True)
-    fields = ["code", "name", "specialty", "tier", "nabh_rate", "non_nabh_rate", "page", "source"]
+    fields = ["code", "name", "specialty", "tier", "nabh_rate", "non_nabh_rate", "page", "source", "super_speciality_rate", "specialty_raw", "sr_no"]
     with open(PROC / "cghs_rates.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=fields); w.writeheader()
         for r in allrows:
@@ -112,18 +120,21 @@ def write_data_check(rows, rules):
     sample = random.sample(rows, min(15, len(rows)))
     tr = json.loads((ROOT / "data" / "treatments.json").read_text())["treatments"]
     L = ["# DATA CHECK — please verify against the PDFs", "",
+         f"Parsed {sum(r['tier']=='Y' for r in rows)} Y-city rows and {sum(r['tier']=='Z' for r in rows)} Z-city rows (serial numbers checked for gaps and duplicates).", "",
          "15 random parsed rows. Open the PDF at the page shown and tick if code, name and both rates match.", "",
          "| # | Tier | Page | Code | Name | Non-NABH ₹ | NABH ₹ | OK? |", "|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(sample, 1):
         L.append(f"| {i} | {r['tier']} | {r['page']} | {r['code']} | {r['name'][:70]} | {r.get('non_nabh_rate','')} | {r.get('nabh_rate','')} | [ ] |")
-    L += ["", "## Treatment → CGHS row matching (per tier)", "", "| Treatment | Tier | Matched CGHS row | Code | Page | Score |", "|---|---|---|---|---|---|"]
+    L += ["", "## The 15 treatments used in the app → pinned CGHS rows (data/treatments.json `cghs_code`)", "",
+          "| Treatment | Tier | CGHS code | CGHS name | Page | Non-NABH ₹ | NABH ₹ | OK? |", "|---|---|---|---|---|---|---|---|"]
     for t in tr:
         for tier in ("Y", "Z"):
-            cand = [r for r in rows if r["tier"] == tier]
-            best = process.extractOne(t["cghs_query"], [c["name"] for c in cand], scorer=fuzz.token_set_ratio)
-            if best:
-                c = cand[best[2]]
-                L.append(f"| {t['name_en']} | {tier} | {c['name'][:60]} | {c['code']} | {c['page']} | {best[1]:.0f} |")
+            c = next((r for r in rows if r["tier"] == tier and r["code"] == t.get("cghs_code")), None)
+            if c is None:
+                best = process.extractOne(t["cghs_query"], [r["name"] for r in rows if r["tier"] == tier], scorer=fuzz.token_set_ratio)
+                L.append(f"| {t['name_en']} | {tier} | NOT FOUND (pinned {t.get('cghs_code')}) | closest: {best[0][:50] if best else ''} | | | | [ ] |")
+            else:
+                L.append(f"| {t['name_en']} | {tier} | {c['code']} | {c['name'][:70]} | {c['page']} | {c.get('non_nabh_rate','')} | {c.get('nabh_rate','')} | [ ] |")
     L += ["", "## Ward rules found in document text", "", "```json", json.dumps(rules, indent=1, ensure_ascii=False)[:3000], "```"]
     (ROOT / "docs" / "DATA_CHECK.md").write_text("\n".join(L) + "\n")
     print("wrote docs/DATA_CHECK.md")

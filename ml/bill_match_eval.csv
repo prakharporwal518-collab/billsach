@@ -1,0 +1,55 @@
+description,expected
+Total Knee Replacement (TKR) package,OR089
+TKR,OR089
+Total knee replacement unilateral,OR089
+Total hip replacement,OR087
+Knee implant,NONE
+CBC,LB012
+Complete blood count,LB012
+Haemogram,LB012
+X-Ray Knee AP/Lat,RI037
+X ray chest PA,RI034
+Chest X-ray,RI034|RI035
+ECG,CI001
+2D Echo,RI001
+Physiotherapy session,PT
+Blood sugar fasting,LB055
+FBS,LB055
+HbA1c,LB122
+Urine routine,LB001
+Ultrasound abdomen,RI020
+USG whole abdomen,RI020
+Consultation,CN001
+Doctor consultation OPD,CN001
+Phaco cataract surgery with foldable IOL,OP100
+Caesarean section (LSCS) package,OG004
+LSCS,OG004
+Normal delivery,OG002
+Laparoscopic cholecystectomy,AG094
+Lap chole,AG094
+Laparoscopic appendectomy,AG095
+TURP,NU059
+Coronary angiography,CI016
+Haemodialysis,NU122
+MRI knee,RI106
+Tonsillectomy,EP033
+Serum creatinine,LB058
+LFT,LB124
+Liver function test,LB124
+Lipid profile,LB125
+KFT,LB123
+TSH,LB161
+Thyroid profile,LB160
+CT scan head,RI062
+NCCT brain,RI062
+Dengue NS1,LB269
+Blood group,LB036
+HBsAg,LB042
+HIV,LB044
+Dressing,GP001
+Lens upgrade charges,NONE
+Eye drops kit,NONE
+Paediatrician visit,NONE|CN
+Pharmacy,NONE
+Gloves and syringes,NONE
+Blood bank charges,NONE|LB

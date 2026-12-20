@@ -1,22 +1,242 @@
 {
-  "_note": "cghs_query is matched against the CGHS list of each tier (RapidFuzz). los_days and extras are OUR ASSUMPTIONS.",
-  "treatments": [
-    {"id": "knee_replacement", "name_en": "Total knee replacement (one knee)", "name_hi": "घुटना प्रत्यारोपण (एक घुटना)", "specialty": "orthopaedics", "cghs_query": "Total knee replacement", "los_days": 5, "is_package": true,
-     "extras": [{"en": "Knee implant (priced separately under CGHS ceiling)", "hi": "घुटने का इम्प्लांट (अलग से)", "cghs_query": "knee implant"}, {"en": "Physiotherapy after discharge", "hi": "डिस्चार्ज के बाद फिजियोथेरेपी", "cghs_query": "Physiotherapy per session", "qty": 10}, {"en": "Pre-operative tests", "hi": "ऑपरेशन से पहले की जाँचें", "cghs_query": "Complete blood count"}]},
-    {"id": "hip_replacement", "name_en": "Total hip replacement", "name_hi": "कूल्हा प्रत्यारोपण", "specialty": "orthopaedics", "cghs_query": "Total hip replacement", "los_days": 6, "is_package": true,
-     "extras": [{"en": "Hip implant (priced separately)", "hi": "कूल्हे का इम्प्लांट (अलग से)", "cghs_query": "hip implant"}, {"en": "Physiotherapy after discharge", "hi": "फिजियोथेरेपी", "cghs_query": "Physiotherapy per session", "qty": 10}]},
-    {"id": "cataract", "name_en": "Cataract surgery (phaco with foldable lens)", "name_hi": "मोतियाबिंद ऑपरेशन (फेको)", "specialty": "ophthalmology", "cghs_query": "Cataract surgery phacoemulsification with foldable IOL", "los_days": 1, "is_package": true, "extras": []},
-    {"id": "lap_chole", "name_en": "Gall bladder removal (laparoscopic)", "name_hi": "पित्ताशय की थैली निकालना (दूरबीन से)", "specialty": "general_surgery", "cghs_query": "Laparoscopic cholecystectomy", "los_days": 3, "is_package": true, "extras": [{"en": "Ultrasound abdomen", "hi": "पेट का अल्ट्रासाउंड", "cghs_query": "Ultrasound abdomen"}]},
-    {"id": "appendectomy", "name_en": "Appendix removal (laparoscopic)", "name_hi": "अपेंडिक्स ऑपरेशन (दूरबीन से)", "specialty": "general_surgery", "cghs_query": "Laparoscopic appendicectomy", "los_days": 3, "is_package": true, "extras": []},
-    {"id": "hernia", "name_en": "Inguinal hernia repair with mesh", "name_hi": "हर्निया ऑपरेशन (मेश के साथ)", "specialty": "general_surgery", "cghs_query": "Inguinal hernia repair with mesh", "los_days": 2, "is_package": true, "extras": []},
-    {"id": "normal_delivery", "name_en": "Normal delivery", "name_hi": "सामान्य प्रसव", "specialty": "obgyn", "cghs_query": "Normal delivery", "los_days": 2, "is_package": true, "extras": []},
-    {"id": "lscs", "name_en": "Caesarean section (C-section)", "name_hi": "सिजेरियन ऑपरेशन", "specialty": "obgyn", "cghs_query": "Caesarean section", "los_days": 4, "is_package": true, "extras": []},
-    {"id": "hysterectomy", "name_en": "Hysterectomy (abdominal)", "name_hi": "बच्चेदानी निकालने का ऑपरेशन", "specialty": "obgyn", "cghs_query": "Abdominal hysterectomy", "los_days": 4, "is_package": true, "extras": []},
-    {"id": "angiography", "name_en": "Coronary angiography", "name_hi": "एंजियोग्राफी", "specialty": "cardiology", "cghs_query": "Coronary angiography", "los_days": 1, "is_package": true, "extras": [{"en": "2D Echo", "hi": "2D इको", "cghs_query": "2D Echocardiography"}]},
-    {"id": "ptca", "name_en": "Angioplasty with one stent (PTCA)", "name_hi": "एंजियोप्लास्टी (एक स्टेंट)", "specialty": "cardiology", "cghs_query": "PTCA single stent", "los_days": 3, "is_package": true, "extras": [{"en": "Stent (price capped by NPPA, billed separately)", "hi": "स्टेंट (अलग से)", "cghs_query": "coronary stent"}]},
-    {"id": "dialysis", "name_en": "Haemodialysis (per session)", "name_hi": "डायलिसिस (एक सत्र)", "specialty": "nephrology", "cghs_query": "Haemodialysis per session", "los_days": 0, "is_package": true, "extras": []},
-    {"id": "turp", "name_en": "Prostate surgery (TURP)", "name_hi": "प्रोस्टेट ऑपरेशन (TURP)", "specialty": "urology", "cghs_query": "Transurethral resection of prostate TURP", "los_days": 3, "is_package": true, "extras": []},
-    {"id": "pcnl", "name_en": "Kidney stone removal (PCNL)", "name_hi": "गुर्दे की पथरी (PCNL)", "specialty": "urology", "cghs_query": "Percutaneous nephrolithotomy PCNL", "los_days": 3, "is_package": true, "extras": []},
-    {"id": "tonsillectomy", "name_en": "Tonsillectomy", "name_hi": "टॉन्सिल ऑपरेशन", "specialty": "ent", "cghs_query": "Tonsillectomy", "los_days": 2, "is_package": true, "extras": []}
-  ]
+ "_note": "cghs_code pins each treatment to a verified row of the CGHS 2025 list (see docs/DATA_CHECK.md); cghs_query is the fallback (placeholder data). ward_applies=false: day-care procedure, CGHS rule 2(e) says rates are uniform irrespective of ward. los_days and extras are OUR ASSUMPTIONS.",
+ "treatments": [
+  {
+   "id": "knee_replacement",
+   "name_en": "Total knee replacement (one knee)",
+   "name_hi": "घुटना प्रत्यारोपण (एक घुटना)",
+   "specialty": "orthopaedics",
+   "cghs_query": "Total knee replacement",
+   "los_days": 5,
+   "is_package": true,
+   "extras": [
+    {
+     "en": "Knee implant (priced separately under CGHS ceiling)",
+     "hi": "घुटने का इम्प्लांट (अलग से)",
+     "cghs_query": "knee implant",
+     "cghs_code": null
+    },
+    {
+     "en": "Physiotherapy after discharge",
+     "hi": "डिस्चार्ज के बाद फिजियोथेरेपी",
+     "cghs_query": "Exercises Therapeutic Exercises per session",
+     "qty": 10,
+     "cghs_code": "PT003"
+    },
+    {
+     "en": "Pre-operative tests",
+     "hi": "ऑपरेशन से पहले की जाँचें",
+     "cghs_query": "Complete blood count",
+     "cghs_code": "LB012"
+    }
+   ],
+   "cghs_code": "OR089"
+  },
+  {
+   "id": "hip_replacement",
+   "name_en": "Total hip replacement",
+   "name_hi": "कूल्हा प्रत्यारोपण",
+   "specialty": "orthopaedics",
+   "cghs_query": "Total hip replacement",
+   "los_days": 6,
+   "is_package": true,
+   "extras": [
+    {
+     "en": "Hip implant (priced separately)",
+     "hi": "कूल्हे का इम्प्लांट (अलग से)",
+     "cghs_query": "hip implant",
+     "cghs_code": null
+    },
+    {
+     "en": "Physiotherapy after discharge",
+     "hi": "फिजियोथेरेपी",
+     "cghs_query": "Exercises Therapeutic Exercises per session",
+     "qty": 10,
+     "cghs_code": "PT003"
+    }
+   ],
+   "cghs_code": "OR087"
+  },
+  {
+   "id": "cataract",
+   "name_en": "Cataract surgery (phaco with foldable lens)",
+   "name_hi": "मोतियाबिंद ऑपरेशन (फेको)",
+   "specialty": "ophthalmology",
+   "cghs_query": "Cataract surgery phacoemulsification with foldable IOL",
+   "los_days": 1,
+   "is_package": true,
+   "extras": [
+    {
+     "en": "Intraocular lens (excluded from CGHS rate, billed separately)",
+     "hi": "लेंस (IOL) (अलग से)",
+     "cghs_query": "IOL",
+     "cghs_code": null
+    }
+   ],
+   "cghs_code": "OP100",
+   "ward_applies": false
+  },
+  {
+   "id": "lap_chole",
+   "name_en": "Gall bladder removal (laparoscopic)",
+   "name_hi": "पित्ताशय की थैली निकालना (दूरबीन से)",
+   "specialty": "general_surgery",
+   "cghs_query": "Laparoscopic cholecystectomy",
+   "los_days": 3,
+   "is_package": true,
+   "extras": [
+    {
+     "en": "Ultrasound abdomen",
+     "hi": "पेट का अल्ट्रासाउंड",
+     "cghs_query": "Ultrasound abdomen",
+     "cghs_code": "RI020"
+    }
+   ],
+   "cghs_code": "AG094"
+  },
+  {
+   "id": "appendectomy",
+   "name_en": "Appendix removal (laparoscopic)",
+   "name_hi": "अपेंडिक्स ऑपरेशन (दूरबीन से)",
+   "specialty": "general_surgery",
+   "cghs_query": "Laparoscopic appendicectomy",
+   "los_days": 3,
+   "is_package": true,
+   "extras": [],
+   "cghs_code": "AG095"
+  },
+  {
+   "id": "hernia",
+   "name_en": "Inguinal hernia repair (hernioplasty)",
+   "name_hi": "हर्निया ऑपरेशन (हर्नियोप्लास्टी)",
+   "specialty": "general_surgery",
+   "cghs_query": "Inguinal hernia repair with mesh",
+   "los_days": 2,
+   "is_package": true,
+   "extras": [
+    {
+     "en": "Mesh and tacker (excluded from CGHS rate, billed separately)",
+     "hi": "मेश और टैकर (अलग से)",
+     "cghs_query": "mesh",
+     "cghs_code": null
+    }
+   ],
+   "cghs_code": "AG025"
+  },
+  {
+   "id": "normal_delivery",
+   "name_en": "Normal delivery",
+   "name_hi": "सामान्य प्रसव",
+   "specialty": "obgyn",
+   "cghs_query": "Normal delivery",
+   "los_days": 2,
+   "is_package": true,
+   "extras": [],
+   "cghs_code": "OG002"
+  },
+  {
+   "id": "lscs",
+   "name_en": "Caesarean section (C-section)",
+   "name_hi": "सिजेरियन ऑपरेशन",
+   "specialty": "obgyn",
+   "cghs_query": "Caesarean section",
+   "los_days": 4,
+   "is_package": true,
+   "extras": [],
+   "cghs_code": "OG004"
+  },
+  {
+   "id": "hysterectomy",
+   "name_en": "Hysterectomy (abdominal)",
+   "name_hi": "बच्चेदानी निकालने का ऑपरेशन",
+   "specialty": "obgyn",
+   "cghs_query": "Abdominal hysterectomy",
+   "los_days": 4,
+   "is_package": true,
+   "extras": [],
+   "cghs_code": "OG026"
+  },
+  {
+   "id": "angiography",
+   "name_en": "Coronary angiography",
+   "name_hi": "एंजियोग्राफी",
+   "specialty": "cardiology",
+   "cghs_query": "Coronary angiography",
+   "los_days": 1,
+   "is_package": true,
+   "extras": [
+    {
+     "en": "2D Echo",
+     "hi": "2D इको",
+     "cghs_query": "2D Echocardiography",
+     "cghs_code": "RI001"
+    }
+   ],
+   "cghs_code": "CI016",
+   "ward_applies": false
+  },
+  {
+   "id": "ptca",
+   "name_en": "Angioplasty with one stent (PTCA)",
+   "name_hi": "एंजियोप्लास्टी (एक स्टेंट)",
+   "specialty": "cardiology",
+   "cghs_query": "PTCA single stent",
+   "los_days": 3,
+   "is_package": true,
+   "extras": [
+    {
+     "en": "Stent (price capped by NPPA, billed separately)",
+     "hi": "स्टेंट (अलग से)",
+     "cghs_query": "coronary stent",
+     "cghs_code": null
+    }
+   ],
+   "cghs_code": "CP002"
+  },
+  {
+   "id": "dialysis",
+   "name_en": "Haemodialysis (per session)",
+   "name_hi": "डायलिसिस (एक सत्र)",
+   "specialty": "nephrology",
+   "cghs_query": "Haemodialysis per session",
+   "los_days": 0,
+   "is_package": true,
+   "extras": [],
+   "cghs_code": "NU122",
+   "ward_applies": false
+  },
+  {
+   "id": "turp",
+   "name_en": "Prostate surgery (TURP)",
+   "name_hi": "प्रोस्टेट ऑपरेशन (TURP)",
+   "specialty": "urology",
+   "cghs_query": "Transurethral resection of prostate TURP",
+   "los_days": 3,
+   "is_package": true,
+   "extras": [],
+   "cghs_code": "NU059"
+  },
+  {
+   "id": "pcnl",
+   "name_en": "Kidney stone removal (PCNL)",
+   "name_hi": "गुर्दे की पथरी (PCNL)",
+   "specialty": "urology",
+   "cghs_query": "Percutaneous nephrolithotomy PCNL",
+   "los_days": 3,
+   "is_package": true,
+   "extras": [],
+   "cghs_code": "NU128"
+  },
+  {
+   "id": "tonsillectomy",
+   "name_en": "Tonsillectomy",
+   "name_hi": "टॉन्सिल ऑपरेशन",
+   "specialty": "ent",
+   "cghs_query": "Tonsillectomy",
+   "los_days": 2,
+   "is_package": true,
+   "extras": [],
+   "cghs_code": "EP033"
+  }
+ ]
 }

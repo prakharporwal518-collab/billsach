@@ -31,6 +31,12 @@ export default function Transparency() {
       <Block title={hi ? 'सिंथेटिक टेस्ट (टेम्पलेट समूह से अलग)' : 'Synthetic test (held-out templates)'} d={data.synthetic_test} note={data.split} />
       <Block title={hi ? 'नए वाक्यांश टेस्ट (कठिन)' : 'Unseen phrases test (harder)'} d={data.unseen_phrases_test} note={data.unseen_phrases_note} />
       <Block title={hi ? 'हाथ से लिखा टेस्ट सेट' : 'Handwritten test set'} d={data.handwritten_test} />
+      {data.bill_match && <div className="card text-sm space-y-1">
+        <p className="font-semibold">{hi ? 'बिल लाइन → CGHS मिलान (असली CGHS नाम)' : 'Bill line → CGHS matching (real CGHS names)'}</p>
+        {([['dev_set_used_for_tuning', hi ? 'ट्यूनिंग सेट' : 'Tuning set'], ['held_out_test_written_after_tuning', hi ? 'अलग रखा टेस्ट सेट' : 'Held-out test set']] as const).map(([k, l]) => {
+          const d = data.bill_match[k]; return <p key={k}>{l} (n = {d.n}): <b>{Math.round(d.accuracy * 100)}%</b> {hi ? 'सही' : 'correct'} · {d.wrong_match} {hi ? 'गलत मिलान' : 'wrong match'} · {d.missed} {hi ? '"कोई मानक नहीं" (सुरक्षित)' : '"no benchmark" (safe)'} · {d.false_match} {hi ? 'झूठा मिलान' : 'false match'}</p>
+        })}
+        <p className="muted">{data.bill_match.note}</p></div>}
       <p className="muted">{hi ? 'निष्कर्ष: अकेला TF-IDF मॉडल नए शब्दों पर कमज़ोर है; इसलिए ऐप हाइब्रिड इस्तेमाल करता है और भरोसा कम होने पर सवाल पूछता है।' : 'Takeaway: TF-IDF alone generalises poorly to new wording, so the app uses the hybrid and asks a follow-up question when unsure.'}</p>
     </>}
     <h2 className="text-xl font-bold text-teal-900">{hi ? 'डेटा स्रोत' : 'Data sources'}</h2>

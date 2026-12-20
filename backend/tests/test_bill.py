@@ -43,3 +43,9 @@ def test_ocr_upload(client):
 
 def test_upload_rejects_type(client):
     assert client.post("/api/bill/extract", files={"file": ("x.txt", b"hi", "text/plain")}).status_code == 415
+
+def test_package_components_not_fuzzy_matched():
+    R2 = R + [{"code": "X1", "name": "Polysomnography Level I sleep study including Room Rent", "specialty": "pulmonology", "tier": "Y", "nabh_rate": 9000, "non_nabh_rate": 8000, "page": "1"}]
+    res = check_bill([row("Room rent private", 4, 4500, 18000), row("ICU charges", 1, 6000, 6000)], "Y", "private_nabh", "private", R2, A, None)
+    assert res["rows"][0]["no_benchmark"] and res["rows"][0]["package_component"]
+    assert not res["rows"][1]["package_component"]

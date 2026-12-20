@@ -30,6 +30,10 @@ def load_assumptions():
     return a
 
 def seed(db: Session, force: bool = False):
+    # Real data appeared since the last start (e.g. after running the parsers)? Replace the placeholder automatically.
+    src = db.get(DataSource, "cghs_rates")
+    if src and src.is_placeholder and not _pick("cghs_rates.csv")[1]:
+        force = True
     if force or db.query(CghsRate).count() == 0:
         db.query(CghsRate).delete()
         path, ph = _pick("cghs_rates.csv")
@@ -52,7 +56,10 @@ def seed(db: Session, force: bool = False):
                             phone=r["phone"], address=r["address"], source=r["source"], is_placeholder=ph))
         db.merge(DataSource(name="hospitals", is_placeholder=ph, rows=len(rows),
                             description="National Hospital Directory (5 districts)" if not ph else "PLACEHOLDER hospitals (fictional) — upload directory CSV to data/raw"))
-    if force or db.get(Setting, "assumptions") is None:
+    a = db.get(Setting, "assumptions")
+    if a is not None and (DATA / "processed" / "ward_rules.json").exists() and not a.value["ward_multipliers"].get("verified"):
+        v = dict(a.value); v["ward_multipliers"] = load_assumptions()["ward_multipliers"]; a.value = v  # adopt ward rules read from the PDF
+    if force or a is None:
         db.merge(Setting(key="assumptions", value=load_assumptions(), updated_by="seed"))
     if db.query(User).filter_by(email=settings.admin_email).first() is None:
         db.add(User(email=settings.admin_email, password_hash=hash_password(settings.admin_password), role="admin"))

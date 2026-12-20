@@ -94,6 +94,7 @@ export default function BillCheck() {
         <p className="text-sm">{L(LABEL[o.color])}{o.ratio != null && <> · <b>{o.ratio}x</b></>}</p>
         {o.benchmark != null && <p className="text-sm text-black/70">{hi ? 'दर' : 'Rate'} {inr(o.unit_price)} · {hi ? 'सरकारी मानक' : 'Govt benchmark'} {inr(o.benchmark)}{o.match?.is_package && ctx.ward !== 'semi_private' ? (hi ? ' (वार्ड नियम सहित)' : ' (ward rule applied)') : ''}</p>}
         {o.match && <p className="text-xs text-black/55">CGHS: “{o.match.cghs_name}” · match {o.match_score}%</p>}
+        {o.package_component && <p className="text-xs text-black/55">{hi ? 'CGHS में इसकी अलग दर नहीं है; यह आमतौर पर पैकेज दर में शामिल होता है।' : 'CGHS has no separate rate for this; it is usually part of the package rate.'}</p>}
         {o.match && <SourceLine source={o.match.source} date={o.match.date} confidence={o.match.confidence} />}
         {o.flags.length > 0 && <div className="flex flex-wrap gap-1 mt-1">{o.flags.map((f: string) => <span key={f} className="chip bg-saffron-100 text-amber-900">{L(FLAG[f])}</span>)}</div>}
       </li>)}</ul>

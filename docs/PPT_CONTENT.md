@@ -29,12 +29,12 @@
 - Emergency rules (regex, hi/en/Hinglish) run **before** any AI → 108/112, Tele-MANAS 14416
 - Specialty classifier: TF-IDF (char + word) + logistic regression, blended with keyword evidence; asks a follow-up when unsure
 - Honest evaluation, split by template group: held-out templates 0.97 accuracy; **unseen phrases 0.75 (hybrid) vs 0.35 (TF-IDF alone)**. A handwritten test set is ready to fill.
-- Bill matching: TF-IDF shortlist → RapidFuzz rerank. OCR: OpenCV + Tesseract eng+hin
+- Bill matching: TF-IDF shortlist → RapidFuzz rerank, on 1,998 real CGHS rows: 75% exact on a held-out set and 0 false matches (misses become "No benchmark found"). OCR: OpenCV + Tesseract eng+hin
 - LLM (Gemini, optional) only rephrases facts. Any output with a new number is rejected.
 
 ## 7. Technical implementation
 - React + Vite + TS + Tailwind + Leaflet/OSM · FastAPI + SQLAlchemy · SQLite / PostgreSQL
-- Pure, unit-tested cost engine (41 backend tests) plus an automated end-to-end demo test at 360 px
+- Pure, unit-tested cost engine (42 backend tests) plus an automated end-to-end demo test at 360 px
 - One Docker image (FastAPI serves the React build) → Render Blueprint with Postgres
 - Security: bcrypt, JWT, server-side roles, upload limits, rate limiting, PII masking, consent, real deletion
 
@@ -46,7 +46,7 @@
 - Placeholder data clearly bannered until official data is loaded
 
 ## 9. Feasibility and scalability
-- Data is public: CGHS rate lists (Y/Z city), National Hospital Directory. The parsers are built in.
+- Real data already in: CGHS 2025 Y and Z city lists (3,996 rows, ward rules read from the PDF, every row double-verified). National Hospital Directory loader ready.
 - New city = 1 line; new treatment = 1 JSON entry; assumptions are editable by admin, with data-freshness tracking
 - Stateless API → horizontal scaling; next steps: Redis rate limit, PMJAY package rates, more districts
 - Costs almost nothing to run: works with no paid API

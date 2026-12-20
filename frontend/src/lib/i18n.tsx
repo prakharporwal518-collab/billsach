@@ -13,6 +13,7 @@ const S = {
   call108: ['Call 108 Ambulance', '108 एम्बुलेंस बुलाएँ'],
   call112: ['Call 112', '112 पर कॉल करें'],
   placeholder: ['PLACEHOLDER DATA — rates and hospitals are fictional until official data is loaded', 'नमूना डेटा — आधिकारिक डेटा लोड होने तक दरें और अस्पताल काल्पनिक हैं'],
+  placeholderHosp: ['PLACEHOLDER DATA — the hospital list is fictional until the official directory is loaded. CGHS rates are official (Oct 2025).', 'नमूना डेटा — आधिकारिक सूची लोड होने तक अस्पतालों की सूची काल्पनिक है। CGHS दरें आधिकारिक हैं (अक्टूबर 2025)।'],
   indicative: ['Indicative estimate', 'सांकेतिक अनुमान'],
   source: ['Source', 'स्रोत'],
   confidence: ['Confidence', 'भरोसा'],

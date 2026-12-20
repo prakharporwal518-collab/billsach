@@ -7,7 +7,7 @@
 
 There is also a voice/text **assistant**: hard-coded emergency rules run first, then a classifier suggests a medical department (never a diagnosis). It works with **no API key**.
 
-> **PLACEHOLDER DATA:** in this repo the CGHS rates and hospitals are fictional placeholders until the official files are added to `data/raw/` (see [Loading real data](#loading-real-data)). While placeholders are in use, the app shows an orange banner.
+> **Data status.** **CGHS rates are official**: 1,998 rows each from the CGHS 2025 Y-city (Tier II) and Z-city (Tier III) lists, notified 03.10.2025 and effective 13.10.2025. Every row was checked by a second, independent extraction ([docs/DATA_CHECK.md](docs/DATA_CHECK.md)). **The hospital list is still a fictional PLACEHOLDER** until the National Hospital Directory CSV is added (see [Loading real data](#loading-real-data)), and the app shows an orange banner saying so.
 
 | Home (हिंदी) | Assistant | Hospitals + Ilaaj Yatra | Compare 3 |
 |---|---|---|---|
@@ -60,6 +60,15 @@ The training data is synthetic: 13 specialties × 3 languages (en / hi / Hinglis
 | Unseen symptom phrases **and** templates (n=324) | 0.75 acc | **0.35** acc | 0.75 acc |
 | Handwritten (`ml/handwritten_test.csv`) | empty — fill it in and run `python ml/train.py` | | |
 
+**Bill line → CGHS matching** (TF-IDF shortlist → RapidFuzz rerank, abbreviation expansion, penalties for variant words such as "with contrast" or "quantitative"), tested on real CGHS names with expected codes checked by hand in the PDF (`ml/eval_bill_match.py`):
+
+| Set | Correct | Wrong match | "No benchmark found" (safe) | False match |
+|---|---|---|---|---|
+| Tuning set, 54 wordings (used to tune, so optimistic) | 96% | 1 | 1 | 0 |
+| **Held-out set, 36 new wordings written after tuning** | **75%** | 2 | 7 | 0 |
+
+Room, nursing, OT, surgeon, anaesthesia, diet and medicine lines are never fuzzy-matched. CGHS has no standalone rate for them (they are inside package rates), so they show "No benchmark found" and, if a package line is present, "possibly included in package".
+
 What this means: TF-IDF + LR memorises the symptom phrases and does badly on new wording. That is why the app blends it with keyword evidence and asks a follow-up question when confidence is low (top score < 0.45 or margin < 0.15). The keyword lists were written by us, so the keyword baseline is optimistic. Real accuracy will be unknown until the handwritten set is filled in.
 
 ## Run locally
@@ -72,7 +81,7 @@ cd backend && uvicorn app.main:app --reload  # http://localhost:8000
 ```
 For frontend development, run `cd frontend && npm run dev`; it proxies `/api` to port 8000.
 
-**Tests:** `cd backend && pytest -q` (41 tests: cost engine, yatra, ranking, emergency rules, masking, bill flags, OCR, auth, consent, deletion, admin). End-to-end demo flow at 360 px:
+**Tests:** `cd backend && pytest -q` (42 tests: cost engine, yatra, ranking, emergency rules, masking, bill flags, OCR, auth, consent, deletion, admin). End-to-end demo flow at 360 px:
 ```bash
 BASE_URL=http://localhost:8000 node e2e/demo_flow.cjs
 ```
@@ -84,7 +93,7 @@ BASE_URL=http://localhost:8000 node e2e/demo_flow.cjs
 4. After the first deploy, set `CORS_ORIGINS` to your real URL if it differs from `https://billsach.onrender.com`. Then open `/admin/login`.
 
 ## Loading real data
-The automatic downloads were blocked in the build environment, so add these files to `data/raw/` yourself:
+The CGHS PDFs are already parsed into `data/processed/` and committed; the PDFs themselves are not committed. The hospital directory could not be downloaded: data.gov.in needs a sign-in form or an API key. Add these files to `data/raw/` when you have them:
 
 | File | Where to get it | Then run |
 |---|---|---|
@@ -92,7 +101,7 @@ The automatic downloads were blocked in the build environment, so add these file
 | `Cghs-Rates-2025-Z-City.pdf` (Tier III) | https://www.staffnews.in/wp-content/uploads/2025/10/Cghs-Rates-2025-Z-City.pdf | (same command) |
 | National Hospital Directory CSV | data.gov.in "Hospital Directory" / AIKosh | `python scripts/load_hospitals.py data/raw/<file>.csv` |
 
-The parser writes `data/processed/cghs_rates.csv`, `data/processed/ward_rules.json` (ward rules taken from the PDF text) and `docs/DATA_CHECK.md` (15 random rows with page numbers, for you to verify). Then go to **Admin → Reload data files** or restart the app; the placeholder banner disappears. Commit `data/processed/*` so Render uses the real data.
+The parser writes `data/processed/cghs_rates.csv`, `data/processed/ward_rules.json` (general ward −5%, private ward +5%, as written in the PDF) and `docs/DATA_CHECK.md` (15 random rows with page numbers, plus the 15 treatments' pinned CGHS codes, for you to verify). `python scripts/verify_cghs.py` re-checks every row with a second extractor. Then go to **Admin → Reload data files** or restart the app; the app switches from placeholder to real data automatically. Commit `data/processed/*` so Render uses the real data.
 
 ## Repository map
 `backend/` API · `frontend/` app · `ml/` classifier (`train.py`, `metrics.json`, `handwritten_test.csv`) · `data/` (`assumptions.json`, `treatments.json`, `cities.json`, `sample_bills/`, `placeholder/`) · `scripts/` parsers · `e2e/` demo-flow test · `docs/` (`DEMO_SCRIPT.md`, `PPT_CONTENT.md`, `DATA_CHECK.md`) · `CLAUDE.md` strict project rules.
