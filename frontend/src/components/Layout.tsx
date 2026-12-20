@@ -9,7 +9,7 @@ export default function Layout() {
   const { meta } = useMeta()
   const { user } = useAuth()
   const loc = useLocation()
-  useEffect(() => window.scrollTo(0, 0), [loc.pathname])
+  useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   const nav: [string, string, string][] = [['/', 'home', 'home'], ['/bill', 'bill', 'checkBill'], ['/plan', 'route', 'planTreatment'], ['/planner', 'cal', 'plans']]
   return <div className="min-h-dvh flex flex-col pb-20 md:pb-0">
     {meta?.placeholder && <div className="bg-saffron text-white text-sm font-semibold px-4 py-2 text-center" role="status">{t('placeholder')}</div>}

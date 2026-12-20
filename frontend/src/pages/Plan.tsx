@@ -8,6 +8,13 @@ import HospitalMap from '../components/HospitalMap'
 import InputsPanel from '../components/InputsPanel'
 import { loadInputs, saveInputs, type Inputs } from '../lib/state'
 
+// default compare set: best-ranked hospital of each category, so the user sees government vs private side by side
+function pickDiverse(results: any[]) {
+  const out: string[] = []
+  for (const c of ['government', 'private_non_nabh', 'private_nabh']) { const h = results.find(x => x.hospital.category === c); if (h) out.push(h.hospital.id) }
+  for (const x of results) if (out.length < 3 && !out.includes(x.hospital.id)) out.push(x.hospital.id)
+  return out.slice(0, 3)
+}
 export default function Plan() {
   const { t, p, lang } = useI18n()
   const hi = lang === 'hi'
@@ -27,7 +34,7 @@ export default function Plan() {
   const [loading, setLoading] = useState(false)
   const [sel, setSel] = useState<string[]>([])
   const [view, setView] = useState<'list' | 'map'>('list')
-  useEffect(() => saveInputs(inputs), [inputs])
+  useEffect(() => { saveInputs(inputs) }, [inputs])
   const ready = treatment && home
   const load = () => {
     if (!ready) return
@@ -35,7 +42,7 @@ export default function Plan() {
     Promise.all([
       api('/api/hospitals/rank', { body: { treatment_id: treatment, home_city: home, ward, weights, inputs, limit: 8 } }),
       api('/api/yatra', { body: { treatment_id: treatment, home_city: home, ward, inputs, options: (meta?.cities || []).map((c: any) => ({ city: c.id, category: yCat })) } }),
-    ]).then(([r, y]) => { setRank(r); setYatra(y); setSel(s => s.length ? s.filter(id => r.results.some((x: any) => x.hospital.id === id)) : r.results.slice(0, 3).map((x: any) => x.hospital.id)) })
+    ]).then(([r, y]) => { setRank(r); setYatra(y); setSel(s => s.length ? s.filter(id => r.results.some((x: any) => x.hospital.id === id)) : pickDiverse(r.results)) })
       .catch(setErr).finally(() => setLoading(false))
   }
   useEffect(() => { const h = setTimeout(load, 250); return () => clearTimeout(h) }, [treatment, home, ward, JSON.stringify(inputs), JSON.stringify(weights), yCat, meta])
