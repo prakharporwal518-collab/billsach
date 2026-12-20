@@ -103,5 +103,10 @@ The CGHS PDFs are already parsed into `data/processed/` and committed; the PDFs 
 
 The parser writes `data/processed/cghs_rates.csv`, `data/processed/ward_rules.json` (general ward −5%, private ward +5%, as written in the PDF) and `docs/DATA_CHECK.md` (15 random rows with page numbers, plus the 15 treatments' pinned CGHS codes, for you to verify). `python scripts/verify_cghs.py` re-checks every row with a second extractor. Then go to **Admin → Reload data files** or restart the app; the app switches from placeholder to real data automatically. Commit `data/processed/*` so Render uses the real data.
 
+**Hospitals.** `load_hospitals.py` keeps only Madhya Pradesh rows in our five districts. It skips rows with no coordinates, coordinates more than 80 km from the district centre, or exact duplicates, and prints how many it skipped and why. A hospital whose type is not stated gets category "Not available" and no cost estimate. Commit `data/processed/hospitals.csv` and push: on the next start the placeholder hospitals are replaced automatically, even on an existing database, and the orange banner disappears.
+
+## Gemini (optional)
+Get a key at Google AI Studio (aistudio.google.com → Get API key), then set `GEMINI_API_KEY` in `.env` locally or in Render → service → Environment. `GEMINI_MODEL` defaults to `gemini-flash-latest`. **Admin → Data freshness** shows whether a key is set and what the last call did, and **Test Gemini** sends one harmless sentence and shows the answer or the exact error. Gemini only rephrases the assistant's reply; prices and flags never come from it. If it fails, the app falls back to templates.
+
 ## Repository map
 `backend/` API · `frontend/` app · `ml/` classifier (`train.py`, `metrics.json`, `handwritten_test.csv`) · `data/` (`assumptions.json`, `treatments.json`, `cities.json`, `sample_bills/`, `placeholder/`) · `scripts/` parsers · `e2e/` demo-flow test · `docs/` (`DEMO_SCRIPT.md`, `PPT_CONTENT.md`, `DATA_CHECK.md`) · `CLAUDE.md` strict project rules.

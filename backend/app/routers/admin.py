@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import Hospital, Setting, DataSource, CghsRate, User, now
 from ..security import require_admin
-from ..services import repo
+from ..services import repo, llm
 from ..services.data_loader import seed
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -80,7 +80,15 @@ def freshness(db: Session = Depends(get_db)):
                         for d in db.query(DataSource).all()],
             "assumptions": {"updated_at": s.updated_at.isoformat(), "updated_by": s.updated_by, "version": s.value.get("version")},
             "hospital_last_edit": latest_h.updated_at.isoformat() if latest_h else None,
+            "llm": llm.status(),
             "counts": {"hospitals": db.query(Hospital).count(), "cghs_rows": db.query(CghsRate).count(), "users": db.query(User).count()}}
+
+@router.post("/llm-test")
+def llm_test():
+    """Sends one harmless fact to Gemini and reports whether it answered."""
+    text, engine = llm.rephrase({"suggested_department": "Orthopaedics", "note": "not a diagnosis; no medicines"},
+                                "Template answer (Gemini not used).", "en")
+    return {"engine": engine, "text": text, **llm.status()}
 
 @router.post("/reload")
 def reload(db: Session = Depends(get_db)):

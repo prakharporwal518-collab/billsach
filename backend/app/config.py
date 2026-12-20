@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     admin_email: str = "admin@billsach.local"
     admin_password: str = "change-me-admin"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-flash-latest"
     max_upload_mb: int = 5
     rate_limit_per_min: int = 60
     cors_origins: str = "http://localhost:5173"

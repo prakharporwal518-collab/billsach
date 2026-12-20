@@ -31,10 +31,12 @@ def load_assumptions():
 
 def seed(db: Session, force: bool = False):
     # Real data appeared since the last start (e.g. after running the parsers)? Replace the placeholder automatically.
-    src = db.get(DataSource, "cghs_rates")
-    if src and src.is_placeholder and not _pick("cghs_rates.csv")[1]:
-        force = True
-    if force or db.query(CghsRate).count() == 0:
+    def upgrade(name, file):
+        src = db.get(DataSource, name)
+        return bool(src and src.is_placeholder and not _pick(file)[1])
+    force_rates = force or upgrade("cghs_rates", "cghs_rates.csv")
+    force_hosp = force or upgrade("hospitals", "hospitals.csv")
+    if force_rates or db.query(CghsRate).count() == 0:
         db.query(CghsRate).delete()
         path, ph = _pick("cghs_rates.csv")
         with open(path, newline="") as fh:
@@ -45,7 +47,7 @@ def seed(db: Session, force: bool = False):
                             page=str(r.get("page", "")), source=r.get("source", ""), is_placeholder=ph))
         db.merge(DataSource(name="cghs_rates", is_placeholder=ph, rows=len(rows),
                             description="CGHS 2025 rate lists (Y = Tier II, Z = Tier III)" if not ph else "PLACEHOLDER rates (fictional) — upload CGHS PDFs to data/raw"))
-    if force or db.query(Hospital).count() == 0:
+    if force_hosp or db.query(Hospital).count() == 0:
         db.query(Hospital).delete()
         path, ph = _pick("hospitals.csv")
         with open(path, newline="") as fh:

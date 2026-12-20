@@ -58,7 +58,8 @@ const I18n = createContext<Ctx>(null as any)
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('bs_lang') as Lang) || 'hi')
   useEffect(() => { localStorage.setItem('bs_lang', lang); document.documentElement.lang = lang }, [lang])
-  const t = (k: Key) => S[k][lang === 'en' ? 0 : 1]
+  // Unknown keys (e.g. a data value such as 'Not available') never crash the page.
+  const t = (k: Key) => { const e = (S as unknown as Record<string, readonly [string, string]>)[k] ?? (k === ('Not available' as Key) ? S.notAvailable : undefined); return e ? e[lang === 'en' ? 0 : 1] : String(k) }
   const p = (o: any, base: string) => (o ? o[`${base}_${lang}`] ?? o[`${base}_en`] ?? o[base] ?? '' : '')
   return <I18n.Provider value={{ lang, setLang, t, p }}>{children}</I18n.Provider>
 }
