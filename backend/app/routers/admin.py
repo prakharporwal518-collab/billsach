@@ -8,7 +8,7 @@ from ..services import repo, llm
 from ..services.data_loader import seed
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
-CATS = {"government", "private_non_nabh", "private_nabh", "Not available"}
+CATS = {"government", "private_non_nabh", "private_nabh", "private_unstated", "Not available"}
 
 class HospitalIn(BaseModel):
     name: str = Field(..., max_length=300)

@@ -24,6 +24,8 @@ ROWS = [
         State="Madhya Pradesh", District="Bhopal"),                                      # duplicate
     row(Sr_No="6", Location_Coordinates="23.33, 77.78", Hospital_Name="Unknown Type Clinic", State="Madhya Pradesh",
         District="Raisen", Emergency_Num="108"),                                         # no category, no emergency services
+    row(Sr_No="8", Location_Coordinates="22.72, 75.86", Hospital_Name="Test Private Indore", Hospital_Category="Private",
+        State="Madhya Pradesh", District="Indore"),                                      # private, accreditation blank
     row(Sr_No="7", Location_Coordinates="23.25, 77.40", Hospital_Name="Other State Hospital", Hospital_Category="Private",
         State="Rajasthan", District="Bhopal"),
 ]
@@ -31,7 +33,8 @@ ROWS = [
 def test_convert_real_layout():
     out, skipped = lh.convert(ROWS, "test.csv")
     names = {h["name"]: h for h in out}
-    assert set(names) == {"Test Ortho Hospital", "Test District Hospital", "Unknown Type Clinic"}
+    assert set(names) == {"Test Ortho Hospital", "Test District Hospital", "Unknown Type Clinic", "Test Private Indore"}
+    assert names["Test Private Indore"]["category"] == "private_unstated"  # blank accreditation is not "non-NABH"
     o = names["Test Ortho Hospital"]
     assert o["category"] == "private_nabh" and "orthopaedics" in o["specialties"] and o["emergency_24x7"] == "yes"
     assert o["phone"] == "0755-0000000" and o["source"].startswith("National Hospital Directory")

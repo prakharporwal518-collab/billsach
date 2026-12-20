@@ -11,7 +11,7 @@ from ..services.yatra import trip_cost, road_km, default_inputs
 from ..services.ranking import rank
 
 router = APIRouter(prefix="/api", tags=["costs"], dependencies=[Depends(rate_limit)])
-Category = Literal["government", "private_non_nabh", "private_nabh"]
+Category = Literal["government", "private_non_nabh", "private_nabh", "private_unstated"]
 Ward = Literal["general", "semi_private", "private"]
 
 class EstimateIn(BaseModel):
@@ -117,5 +117,5 @@ def rank_hospitals(body: RankIn, db: Session = Depends(get_db)):
         items.append({"hospital": hd, "estimate_total": est["total"], "trip": trip_cost(med, t["los_days"], d, inp, A)})
     ranked = rank(items, body.weights or {k: v for k, v in A["ranking_weights"].items() if not k.startswith("_")}, t["specialty"])
     return {"treatment": t, "home_city": home, "results": ranked[: body.limit],
-            "method_en": "Score = weighted sum of cost, distance, specialty and emergency sub-scores (0-1). Weights are adjustable.",
-            "method_hi": "स्कोर = खर्च, दूरी, विभाग और इमरजेंसी के अंकों का भारित योग। वज़न आप बदल सकते हैं।"}
+            "method_en": "Score = weighted sum of four sub-scores (0-1): cost = cheapest ÷ this; distance = (nearest + 25 km) ÷ (this + 25 km); specialty listed = 1; 24x7 emergency = 1 (unknown 0.5). Weights are adjustable.",
+            "method_hi": "स्कोर = चार अंकों (0-1) का भारित योग: खर्च = सबसे सस्ता ÷ यह; दूरी = (सबसे पास + 25 किमी) ÷ (यह + 25 किमी); विभाग उपलब्ध = 1; 24x7 इमरजेंसी = 1 (जानकारी नहीं 0.5)। वज़न आप बदल सकते हैं।"}

@@ -59,6 +59,10 @@ def seed(db: Session, force: bool = False):
         db.merge(DataSource(name="hospitals", is_placeholder=ph, rows=len(rows),
                             description="National Hospital Directory (5 districts)" if not ph else "PLACEHOLDER hospitals (fictional) — upload directory CSV to data/raw"))
     a = db.get(Setting, "assumptions")
+    if a is not None:  # new categories added to assumptions.json reach databases that already hold an older copy
+        missing = {k: v for k, v in load_assumptions()["category_multipliers"].items() if k not in a.value["category_multipliers"]}
+        if missing:
+            a.value = {**a.value, "category_multipliers": {**a.value["category_multipliers"], **missing}}
     if a is not None and (DATA / "processed" / "ward_rules.json").exists() and not a.value["ward_multipliers"].get("verified"):
         v = dict(a.value); v["ward_multipliers"] = load_assumptions()["ward_multipliers"]; a.value = v  # adopt ward rules read from the PDF
     if force or a is None:

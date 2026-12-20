@@ -23,7 +23,7 @@ const S = {
   category: ['Hospital type', 'अस्पताल का प्रकार'],
   ward: ['Ward', 'वार्ड'],
   general: ['General', 'जनरल'], semi_private: ['Semi-private', 'सेमी-प्राइवेट'], private: ['Private', 'प्राइवेट'],
-  government: ['Government', 'सरकारी'], private_non_nabh: ['Private (non-NABH)', 'निजी (गैर-NABH)'], private_nabh: ['Private (NABH)', 'निजी (NABH)'],
+  government: ['Government', 'सरकारी'], private_non_nabh: ['Private (non-NABH)', 'निजी (गैर-NABH)'], private_nabh: ['Private (NABH)', 'निजी (NABH)'], private_unstated: ['Private (NABH status not stated)', 'निजी (NABH स्थिति नहीं बताई गई)'],
   low: ['Low', 'कम'], typical: ['Typical', 'सामान्य'], high: ['High', 'अधिक'],
   loading: ['Loading…', 'लोड हो रहा है…'],
   retry: ['Try again', 'फिर से कोशिश करें'],

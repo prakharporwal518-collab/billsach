@@ -7,7 +7,7 @@
 
 There is also a voice/text **assistant**: hard-coded emergency rules run first, then a classifier suggests a medical department (never a diagnosis). It works with **no API key**.
 
-> **Data status.** **CGHS rates are official**: 1,998 rows each from the CGHS 2025 Y-city (Tier II) and Z-city (Tier III) lists, notified 03.10.2025 and effective 13.10.2025. Every row was checked by a second, independent extraction ([docs/DATA_CHECK.md](docs/DATA_CHECK.md)). **The hospital list is still a fictional PLACEHOLDER** until the National Hospital Directory CSV is added (see [Loading real data](#loading-real-data)), and the app shows an orange banner saying so.
+> **Data status. All data is real.** **CGHS rates**: 1,998 rows each from the CGHS 2025 Y-city (Tier II) and Z-city (Tier III) lists, notified 03.10.2025 and effective 13.10.2025, every row checked by a second, independent extraction ([docs/DATA_CHECK.md](docs/DATA_CHECK.md)). **Hospitals**: 302 hospitals from the National Hospital Directory (data.gov.in, "National Hospital Directory with Geo Code"): Indore 195, Bhopal 103, Sehore 2, Vidisha 2. The directory leaves most fields empty for these districts: only 27 hospitals (all private, all in Indore) state their type, and none state NABH accreditation or emergency services. Those fields show "Not available", and hospitals without a stated type get no cost estimate. Raisen's only listed hospital has coordinates in another state, so it was skipped.
 
 | Home (हिंदी) | Assistant | Hospitals + Ilaaj Yatra | Compare 3 |
 |---|---|---|---|

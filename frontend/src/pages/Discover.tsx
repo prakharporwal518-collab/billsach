@@ -26,7 +26,7 @@ export default function Discover() {
     <h1 className="text-2xl font-bold text-teal-900">{emergency ? (hi ? '24x7 इमरजेंसी वाले अस्पताल' : 'Hospitals with 24x7 emergency') : t('findHospital')}</h1>
     <div className="card grid grid-cols-2 gap-3">
       <Select label={t('city')} value={city} onChange={setCity} options={[['', t('all')], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])]} />
-      <Select label={t('category')} value={cat} onChange={setCat} options={[['', t('all')], ...(['government', 'private_non_nabh', 'private_nabh'] as const).map((c): [string, string] => [c, t(c)])]} />
+      <Select label={t('category')} value={cat} onChange={setCat} options={[['', t('all')], ...(['government', 'private_unstated', 'private_non_nabh', 'private_nabh'] as const).map((c): [string, string] => [c, t(c)])]} />
       <div className="col-span-2"><Select label={t('specialty')} value={spec} onChange={setSpec} options={[['', t('all')], ...Object.entries(SPECIALTIES).map(([k, v]): [string, string] => [k, v[hi ? 1 : 0]])]} /></div>
       <label className="col-span-2 flex items-center gap-3 min-h-12"><input type="checkbox" className="w-6 h-6 accent-red-700" checked={emergency}
         onChange={e => { e.target.checked ? sp.set('emergency', '1') : sp.delete('emergency'); setSp(sp, { replace: true }) }} />{t('emergencyOnly')}</label>

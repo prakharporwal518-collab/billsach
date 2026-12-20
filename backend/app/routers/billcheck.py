@@ -44,7 +44,7 @@ class Row(BaseModel):
 class CheckIn(BaseModel):
     rows: list[Row] = Field(..., min_length=1, max_length=200)
     city: str
-    category: Literal["government", "private_non_nabh", "private_nabh"] = "private_non_nabh"
+    category: Literal["government", "private_non_nabh", "private_nabh", "private_unstated"] = "private_non_nabh"
     ward: Literal["general", "semi_private", "private"] = "semi_private"
     stated_total: float | None = None
     lang: Literal["en", "hi"] = "en"

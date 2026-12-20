@@ -12,13 +12,15 @@ def rank(items: list[dict], weights: dict, specialty: str) -> list[dict]:
     dists = [i["trip"]["distance_km"] for i in items]
     cmin, cmax = (min(costs), max(costs)) if costs else (0, 0)
     dmin, dmax = min(dists), max(dists)
-    norm = lambda v, lo, hi: 1.0 if hi == lo else 1 - (v - lo) / (hi - lo)
+    # Ratio to the best option (best = 1.0; twice as far or twice as costly = 0.5). Unlike min-max scaling, a few km
+    # difference between hospitals in the same city stays a small difference and cannot outweigh the specialty.
+    norm = lambda v, lo, hi: 1.0 if v <= 0 or v <= lo else max(lo, 0) / v
     out = []
     for i in items:
         h, t = i["hospital"], i["trip"]
         c = t["total"]["typical"]
         sub = {"cost": norm(c, cmin, cmax) if c is not None else 0.0,
-               "distance": norm(t["distance_km"], dmin, dmax),
+               "distance": (dmin + 25) / (t["distance_km"] + 25),  # 25 km cushion: 2 vs 10 km in the same city stays close
                "specialty": 1.0 if specialty in (h.get("specialties") or "").split(";") else 0.0,
                "emergency": 1.0 if h.get("emergency_24x7") == "yes" else (0.5 if h.get("emergency_24x7") == "Not available" else 0.0)}
         score = sum(w[k] * sub[k] for k in w)

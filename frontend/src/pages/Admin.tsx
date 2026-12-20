@@ -46,7 +46,7 @@ export default function Admin() {
       {edit && <div className="card space-y-2 ring-2 ring-teal-700">
         <p className="text-xs text-black/60">Enter only verified information and name the source. Unknown = "Not available".</p>
         {FIELDS.map(f => <label key={f} className="block"><span className="label">{f}</span>
-          {f === 'category' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['government', 'private_non_nabh', 'private_nabh', 'Not available'].map(c => <option key={c}>{c}</option>)}</select>
+          {f === 'category' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['government', 'private_unstated', 'private_non_nabh', 'private_nabh', 'Not available'].map(c => <option key={c}>{c}</option>)}</select>
             : f === 'emergency_24x7' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['yes', 'no', 'Not available'].map(c => <option key={c}>{c}</option>)}</select>
               : f === 'city' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['bhopal', 'indore', 'sehore', 'vidisha', 'raisen'].map(c => <option key={c}>{c}</option>)}</select>
                 : <input className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })} />}</label>)}

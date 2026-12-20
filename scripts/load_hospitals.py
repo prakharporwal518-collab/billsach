@@ -38,7 +38,8 @@ def category(cat_raw, acc):
     if any(x in c for x in ("gov", "public", "district", "chc", "phc", "municipal", "railway", "army", "esi", "cghs")):
         return "government"
     if "priv" in c or "trust" in c or "charit" in c or "ngo" in c:
-        return "private_nabh" if "nabh" in acc.lower() else "private_non_nabh"
+        # Accreditation blank does NOT mean non-NABH: keep it unstated rather than guess.
+        return "private_nabh" if "nabh" in acc.lower() else "private_unstated"
     return "Not available"  # unknown -> no estimate is shown for it, never guessed
 
 def convert(rows, source_name):
