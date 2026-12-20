@@ -1,0 +1,74 @@
+{
+ "id": "lscs",
+ "title_en": "C-section delivery bill",
+ "title_hi": "सिजेरियन डिलीवरी बिल",
+ "hospital": "Sample Mother & Child Hospital (fictional)",
+ "patient": "Sunita Sharma (fictional)",
+ "city": "indore",
+ "category": "private_nabh",
+ "ward": "private",
+ "stated_total": 98400,
+ "note": "SYNTHETIC sample bill. Hospital and patient names are fictional.",
+ "rows": [
+  {
+   "description": "Caesarean section (LSCS) package",
+   "qty": 1,
+   "unit_price": 62000,
+   "amount": 62000
+  },
+  {
+   "description": "Ultrasound abdomen",
+   "qty": 1,
+   "unit_price": 1800,
+   "amount": 1800
+  },
+  {
+   "description": "Room rent private",
+   "qty": 4,
+   "unit_price": 4500,
+   "amount": 18000
+  },
+  {
+   "description": "Anaesthesia charges",
+   "qty": 1,
+   "unit_price": 6000,
+   "amount": 6000
+  },
+  {
+   "description": "Diet charges",
+   "qty": 4,
+   "unit_price": 600,
+   "amount": 2400
+  },
+  {
+   "description": "Paediatrician visit",
+   "qty": 2,
+   "unit_price": 1000,
+   "amount": 2000
+  },
+  {
+   "description": "Other charges",
+   "qty": 1,
+   "unit_price": 4200,
+   "amount": 4200
+  },
+  {
+   "description": "Urine routine",
+   "qty": 1,
+   "unit_price": 250,
+   "amount": 250
+  },
+  {
+   "description": "HbA1c",
+   "qty": 1,
+   "unit_price": 750,
+   "amount": 750
+  },
+  {
+   "description": "Ultrasound abdomen",
+   "qty": 1,
+   "unit_price": 1800,
+   "amount": 1800
+  }
+ ]
+}
