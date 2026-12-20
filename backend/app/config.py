@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     admin_password: str = "change-me-admin"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-flash-latest"
+    gemini_fallback_model: str = "gemini-flash-lite-latest"  # tried when the main model is busy (503/429)
     max_upload_mb: int = 5
     rate_limit_per_min: int = 60
     cors_origins: str = "http://localhost:5173"
