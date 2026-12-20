@@ -1,3 +1,4 @@
+from .bill_match import format_inr
 """Transparent hospital ranking. score = sum(weight_i * subscore_i), every subscore explained."""
 
 def rank(items: list[dict], weights: dict, specialty: str) -> list[dict]:
@@ -23,7 +24,7 @@ def rank(items: list[dict], weights: dict, specialty: str) -> list[dict]:
         score = sum(w[k] * sub[k] for k in w)
         reasons = []
         if c is not None:
-            reasons.append({"en": f"Typical total trip cost ₹{c:,} (category estimate)", "hi": f"कुल अनुमानित खर्च ₹{c:,} (श्रेणी अनुमान)"})
+            reasons.append({"en": f"Typical total trip cost ₹{format_inr(c)} (category estimate)", "hi": f"कुल अनुमानित खर्च ₹{format_inr(c)} (श्रेणी अनुमान)"})
         reasons.append({"en": f"About {t['distance_km']:.0f} km away (approximate)", "hi": f"लगभग {t['distance_km']:.0f} किमी दूर (अनुमानित)"})
         reasons.append({"en": "Lists the needed specialty" if sub["specialty"] else "Specialty not listed in directory",
                         "hi": "ज़रूरी विभाग उपलब्ध" if sub["specialty"] else "विभाग सूची में नहीं"})

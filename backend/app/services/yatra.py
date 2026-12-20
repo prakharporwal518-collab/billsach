@@ -1,3 +1,4 @@
+from .bill_match import format_inr
 """Ilaaj Yatra: total treatment cost = medical + travel + stay + food + lost wages. Pure functions."""
 import math
 
@@ -45,6 +46,6 @@ def trip_cost(medical: dict, los_days: int, distance_km: float, inp: dict, A: di
             "medical": medical, **nonmed, "non_medical_total": other, "total": total, "days_away": days,
             "assumptions_used": {**inp, "per_night": per_night},
             "biggest": big,
-            "explain_en": f"{names[big][0]} is the biggest part; travel, stay, food and lost wages add ₹{other:,} ({share:.0f}% of the typical total) over {days} days.",
-            "explain_hi": f"सबसे बड़ा हिस्सा: {names[big][1]}; यात्रा, ठहरना, खाना और मज़दूरी का नुकसान {days} दिनों में ₹{other:,} ({share:.0f}%) जोड़ते हैं।",
+            "explain_en": f"{names[big][0]} is the biggest part; travel, stay, food and lost wages add ₹{format_inr(other)} ({share:.0f}% of the typical total) over {days} days.",
+            "explain_hi": f"सबसे बड़ा हिस्सा: {names[big][1]}; यात्रा, ठहरना, खाना और मज़दूरी का नुकसान {days} दिनों में ₹{format_inr(other)} ({share:.0f}%) जोड़ते हैं।",
             "label": "Indicative estimate", "confidence": "low", "source": "Our assumptions (assumptions.json) — editable"}

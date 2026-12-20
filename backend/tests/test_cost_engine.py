@@ -67,3 +67,9 @@ def test_rank_prefers_cheaper_closer():
     assert r[0]["hospital"]["id"] == "b" and r[0]["reasons"]
     r2 = rank([mk("a", 100, 1, ""), mk("b", 100, 1, "orthopaedics")], {"specialty": 1}, "orthopaedics")
     assert r2[0]["hospital"]["id"] == "b"
+
+def test_indian_grouping_in_text():
+    t = trip_cost({"low": 100000, "typical": 125000, "high": 200000}, 5, 100, default_inputs(A), A)
+    assert "," in t["explain_en"]
+    mk = {"hospital": {"id": "a", "specialties": "", "emergency_24x7": "yes"}, "trip": {"total": {"typical": 125000}, "distance_km": 3}}
+    assert "₹1,25,000" in rank([mk], A["ranking_weights"], "x")[0]["reasons"][0]["en"]

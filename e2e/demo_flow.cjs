@@ -6,7 +6,7 @@ const SHOTS = process.env.SHOTS_DIR || ''
 const step = (n, m) => console.log(`  ✓ ${n}. ${m}`)
 ;(async () => {
   const b = await chromium.launch()
-  const pg = await b.newPage({ viewport: { width: 360, height: 780 } })
+  const pg = await b.newPage({ viewport: { width: 360, height: 780 }, deviceScaleFactor: Number(process.env.DSF || 1) })
   const errors = []; pg.on('pageerror', e => errors.push(e.message)); pg.on('dialog', d => d.accept())
   const shot = async n => SHOTS && pg.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: false })
   const expect = async (cond, msg) => { if (!(await cond)) throw new Error('FAILED: ' + msg) }
