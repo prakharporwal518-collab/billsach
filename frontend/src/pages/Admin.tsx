@@ -31,7 +31,7 @@ export default function Admin() {
       <p>Assumptions v{fresh.assumptions.version} · updated {new Date(fresh.assumptions.updated_at).toLocaleString('en-IN')} by {fresh.assumptions.updated_by}</p>
       <p><b>Gemini</b>: {fresh.llm.enabled ? <>key set · model {fresh.llm.model} · last call: {fresh.llm.last_engine ?? 'none yet'}{fresh.llm.last_error && <span className="text-red-700"> · {fresh.llm.last_error}</span>}</> : 'no key set — app uses templates (works fully)'}
         {fresh.llm.enabled && <button className="btn-ghost ml-2" onClick={async () => { const r = await api('/api/admin/llm-test', { body: {} }); setLlm(r) }}>Test Gemini</button>}
-        {llm && <span className={llm.engine === 'gemini' ? 'block text-teal-900' : 'block text-red-700'}>{llm.engine === 'gemini' ? 'Gemini answered: ' + llm.text : 'Gemini failed: ' + (llm.last_error || llm.engine)}</span>}</p>
+        {llm && <span className={llm.engine === 'gemini' ? 'block text-teal-900' : 'block text-red-700'}>{llm.engine === 'gemini' ? `Gemini (${llm.model_used}) answered: ` + llm.text : 'Gemini failed: ' + (llm.last_error || llm.engine)}</span>}</p>
       <p>Last hospital edit: {fresh.hospital_last_edit ? new Date(fresh.hospital_last_edit).toLocaleString('en-IN') : '—'} · Users: {fresh.counts.users}</p>
       <button className="btn-ghost" onClick={() => confirm('Re-import data files? Manual hospital edits will be replaced.') && api('/api/admin/reload', { method: 'POST' }).then(() => ok('Data reloaded')).catch(setErr)}>Reload data files</button>
     </section>}

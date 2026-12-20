@@ -98,3 +98,24 @@ def test_llm_failure_is_reported_not_raised(monkeypatch):
     text, engine = llm.rephrase({"x": "y"}, "fallback", "en")
     assert (text, engine) == ("fallback", "template")
     assert "ConnectError" in llm.status()["last_error"] and "fake-key-for-test" not in llm.status()["last_error"]
+
+
+def test_llm_retries_when_busy_then_uses_fallback(monkeypatch):
+    from app.config import settings
+    from app.services import llm
+    monkeypatch.setattr(settings, "gemini_api_key", "fake-key-for-test")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    calls = []
+    class R:
+        def __init__(self, code): self.status_code = code
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise llm.httpx.HTTPStatusError(str(self.status_code), request=None, response=self)
+        def json(self): return {"candidates": [{"content": {"parts": [{"text": "Please see an orthopaedics doctor."}]}}]}
+    def post(url, **k):
+        calls.append(url.split("/models/")[1].split(":")[0])
+        return R(503 if len(calls) < 3 else 200)
+    monkeypatch.setattr(llm.httpx, "post", post)
+    text, engine = llm.rephrase({"suggested_department": "Orthopaedics"}, "fallback", "en")
+    assert engine == "gemini" and calls == [settings.gemini_model, settings.gemini_model, settings.gemini_fallback_model]
+    assert llm.status()["model_used"] == settings.gemini_fallback_model
