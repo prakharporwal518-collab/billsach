@@ -1,0 +1,10 @@
+{
+  "_source": "City centre coordinates (OpenStreetMap, approximate). CGHS city class: Bhopal and Indore are Y (Tier II); Sehore, Vidisha, Raisen are Z (Tier III).",
+  "cities": [
+    {"id": "bhopal", "name_en": "Bhopal", "name_hi": "भोपाल", "lat": 23.2599, "lon": 77.4126, "cghs_tier": "Y"},
+    {"id": "indore", "name_en": "Indore", "name_hi": "इंदौर", "lat": 22.7196, "lon": 75.8577, "cghs_tier": "Y"},
+    {"id": "sehore", "name_en": "Sehore", "name_hi": "सीहोर", "lat": 23.2032, "lon": 77.0844, "cghs_tier": "Z"},
+    {"id": "vidisha", "name_en": "Vidisha", "name_hi": "विदिशा", "lat": 23.5251, "lon": 77.8081, "cghs_tier": "Z"},
+    {"id": "raisen", "name_en": "Raisen", "name_hi": "रायसेन", "lat": 23.3327, "lon": 77.7824, "cghs_tier": "Z"}
+  ]
+}

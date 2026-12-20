@@ -1,0 +1,37 @@
+description,expected
+Knee replacement surgery (TKR) one side,OR089
+THR package,OR087
+Hb CBC,LB012
+X-ray chest,RI034|RI035
+Xray knee both views,RI037
+Electrocardiogram,CI001
+Echocardiography 2D,RI001
+Physio per session,PT
+Random blood sugar,LB055
+Glycosylated haemoglobin,LB122
+Urine R/M,LB001
+USG abdomen and pelvis,RI020
+OPD consultation fee,CN001
+Cataract operation phaco,OP100
+C-section,OG004
+Normal vaginal delivery,OG002
+Laparoscopic gall bladder removal,AG094
+Lap appendix,AG095
+Prostate TURP surgery,NU059
+Angiography coronary,CI016
+Dialysis session,NU122
+MRI of knee plain,RI106
+Tonsillectomy surgery,EP033
+Sr. creatinine,LB058
+Liver function tests,LB124
+Lipid panel,LB125
+Thyroid function test,LB160
+CT head plain,RI062
+Dengue NS1 antigen,LB269
+Blood grouping and Rh,LB036
+Hepatitis B surface antigen,LB042
+Wound dressing,GP001
+Attendant charges,NONE
+Registration fee,NONE
+Admission kit,NONE
+Medicines,NONE

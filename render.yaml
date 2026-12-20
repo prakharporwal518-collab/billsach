@@ -1,0 +1,32 @@
+# Render Blueprint: one Docker web service + free PostgreSQL.
+services:
+  - type: web
+    name: billsach
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: billsach-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@billsach.local
+      - key: ADMIN_PASSWORD
+        sync: false        # you will be asked for it when creating the Blueprint
+      - key: GEMINI_API_KEY
+        sync: false        # optional; leave empty to use templates
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
+      - key: CORS_ORIGINS
+        value: https://billsach.onrender.com
+      - key: MAX_UPLOAD_MB
+        value: "5"
+      - key: RATE_LIMIT_PER_MIN
+        value: "60"
+databases:
+  - name: billsach-db
+    plan: free

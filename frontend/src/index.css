@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --color-teal-950: #072d2c;
+  --color-teal-900: #0b3d3b;
+  --color-teal-800: #0f4c4a;
+  --color-teal-700: #146360;
+  --color-teal-600: #1b7a76;
+  --color-teal-100: #d9ecea;
+  --color-teal-50: #eef6f5;
+  --color-cream: #fbf8f2;
+  --color-sand: #f1ebdf;
+  --color-saffron: #e8890c;
+  --color-saffron-100: #fdf0dc;
+  --color-ink: #1d2a2a;
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+}
+html { font-size: 17px; }
+body { @apply bg-cream text-ink antialiased; }
+:lang(hi) body, .hi { line-height: 1.7; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 min-h-12 font-semibold transition active:scale-[.98] disabled:opacity-50; }
+@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 min-h-12 font-semibold transition active:scale-[.98] disabled:opacity-50 bg-teal-800 text-white hover:bg-teal-700; }
+@utility btn-accent { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 min-h-12 font-semibold transition active:scale-[.98] disabled:opacity-50 bg-saffron text-white hover:brightness-95; }
+@utility btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 min-h-12 font-semibold transition active:scale-[.98] disabled:opacity-50 border border-teal-800/25 text-teal-800 bg-white hover:bg-teal-50; }
+@utility card { @apply bg-white rounded-2xl border border-black/5 shadow-[0_1px_3px_rgba(0,0,0,.06)] p-4; }
+@utility field { @apply w-full min-h-12 rounded-xl border border-black/15 bg-white px-3 text-base focus:outline-2 focus:outline-teal-700; }
+@utility label { @apply block text-sm font-semibold text-teal-900 mb-1; }
+@utility chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+@utility muted { @apply text-sm text-black/60; }
+:focus-visible { outline: 3px solid #e8890c; outline-offset: 2px; }

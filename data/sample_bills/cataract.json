@@ -1,0 +1,56 @@
+{
+ "id": "cataract",
+ "title_en": "Cataract surgery bill",
+ "title_hi": "मोतियाबिंद ऑपरेशन बिल",
+ "hospital": "Sample Eye Centre (fictional)",
+ "patient": "Kamla Devi (fictional)",
+ "city": "vidisha",
+ "category": "private_non_nabh",
+ "ward": "general",
+ "stated_total": 47150,
+ "note": "SYNTHETIC sample bill. Hospital and patient names are fictional.",
+ "rows": [
+  {
+   "description": "Phaco cataract surgery with foldable IOL",
+   "qty": 1,
+   "unit_price": 35000,
+   "amount": 35000
+  },
+  {
+   "description": "Blood sugar fasting",
+   "qty": 1,
+   "unit_price": 150,
+   "amount": 150
+  },
+  {
+   "description": "OT charges",
+   "qty": 1,
+   "unit_price": 5000,
+   "amount": 5000
+  },
+  {
+   "description": "Eye drops kit",
+   "qty": 1,
+   "unit_price": 1800,
+   "amount": 1800
+  },
+  {
+   "description": "Service charges",
+   "qty": 1,
+   "unit_price": 2500,
+   "amount": 2500
+  },
+  {
+   "description": "Consultation",
+   "qty": 2,
+   "unit_price": 700,
+   "amount": 1400
+  },
+  {
+   "description": "Lens upgrade charges",
+   "qty": 1,
+   "unit_price": 1300,
+   "amount": 1300
+  }
+ ]
+}

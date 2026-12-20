@@ -1,0 +1,86 @@
+{
+ "id": "knee",
+ "title_en": "Knee replacement bill",
+ "title_hi": "घुटना प्रत्यारोपण बिल",
+ "hospital": "Sample Care Hospital (fictional)",
+ "patient": "Ramesh Kumar (fictional)",
+ "city": "bhopal",
+ "category": "private_non_nabh",
+ "ward": "semi_private",
+ "stated_total": 312950,
+ "note": "SYNTHETIC sample bill. Hospital and patient names are fictional.",
+ "rows": [
+  {
+   "description": "Total Knee Replacement (TKR) package",
+   "qty": 1,
+   "unit_price": 185000,
+   "amount": 185000
+  },
+  {
+   "description": "Knee implant",
+   "qty": 1,
+   "unit_price": 65000,
+   "amount": 65000
+  },
+  {
+   "description": "Room rent (semi-private)",
+   "qty": 5,
+   "unit_price": 3500,
+   "amount": 17500
+  },
+  {
+   "description": "Nursing charges",
+   "qty": 5,
+   "unit_price": 1200,
+   "amount": 6000
+  },
+  {
+   "description": "CBC",
+   "qty": 1,
+   "unit_price": 450,
+   "amount": 450
+  },
+  {
+   "description": "CBC",
+   "qty": 1,
+   "unit_price": 450,
+   "amount": 450
+  },
+  {
+   "description": "X-Ray Knee AP/Lat",
+   "qty": 1,
+   "unit_price": 600,
+   "amount": 600
+  },
+  {
+   "description": "ECG",
+   "qty": 1,
+   "unit_price": 140,
+   "amount": 140
+  },
+  {
+   "description": "Physiotherapy session",
+   "qty": 6,
+   "unit_price": 800,
+   "amount": 4800
+  },
+  {
+   "description": "Miscellaneous charges",
+   "qty": 1,
+   "unit_price": 9500,
+   "amount": 9500
+  },
+  {
+   "description": "Surgeon fees",
+   "qty": 1,
+   "unit_price": 20000,
+   "amount": 20000
+  },
+  {
+   "description": "Medicines and consumables",
+   "qty": 1,
+   "unit_price": 3200,
+   "amount": 3000
+  }
+ ]
+}

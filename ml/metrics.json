@@ -1,0 +1,269 @@
+{
+ "trained_on": 1932,
+ "split": "GroupShuffleSplit by template_group (30% of templates held out)",
+ "test_templates": [
+  "1",
+  "5",
+  "8"
+ ],
+ "synthetic_test": {
+  "n": 828,
+  "hybrid_used_in_app": {
+   "accuracy": 0.969,
+   "macro_f1": 0.969
+  },
+  "model": {
+   "accuracy": 1.0,
+   "macro_f1": 1.0
+  },
+  "keyword_baseline": {
+   "accuracy": 0.75,
+   "macro_f1": 0.792
+  }
+ },
+ "per_class_f1": {
+  "cardiology": 1.0,
+  "dermatology": 1.0,
+  "ent": 1.0,
+  "general_medicine": 1.0,
+  "general_surgery": 1.0,
+  "nephrology": 1.0,
+  "neurology": 1.0,
+  "obgyn": 1.0,
+  "ophthalmology": 1.0,
+  "orthopaedics": 1.0,
+  "paediatrics": 1.0,
+  "psychiatry": 1.0,
+  "urology": 1.0
+ },
+ "labels": [
+  "cardiology",
+  "dermatology",
+  "ent",
+  "general_medicine",
+  "general_surgery",
+  "nephrology",
+  "neurology",
+  "obgyn",
+  "ophthalmology",
+  "orthopaedics",
+  "paediatrics",
+  "psychiatry",
+  "urology"
+ ],
+ "confusion_matrix": [
+  [
+   63,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   54,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   63,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   90,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   63,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   45,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   72,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   63,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   63,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   90,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   54,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   54,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   54
+  ]
+ ],
+ "caveat": "Keyword lists were written by us with knowledge of the symptom vocabulary, so the keyword baseline is optimistic. Synthetic, template-generated data. Real-world accuracy is unknown until the handwritten test set is filled.",
+ "unseen_phrases_test": {
+  "n": 324,
+  "hybrid_used_in_app": {
+   "accuracy": 0.747,
+   "macro_f1": 0.752
+  },
+  "model": {
+   "accuracy": 0.349,
+   "macro_f1": 0.314
+  },
+  "keyword_baseline": {
+   "accuracy": 0.75,
+   "macro_f1": 0.794
+  }
+ },
+ "unseen_phrases_note": "Train and test share NO symptom phrase and NO template: closest proxy for new wording.",
+ "handwritten_test": "empty — fill ml/handwritten_test.csv (text,specialty,lang) and re-run"
+}

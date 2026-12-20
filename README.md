@@ -1,2 +1,107 @@
-# billsach
-AI healthcare navigator for Tier 2/3 India. Checks hospital bills against government benchmark rates, compares the total cost of treatment including travel and stay, and guides patients in Hindi and English.
+# BillSach — know the true cost before you pay
+
+**BillSach** (बिल सच) is a mobile-first web app, in Hindi and English, for patients in Tier 2/3 Madhya Pradesh: Bhopal, Indore, Sehore, Vidisha and Raisen.
+
+1. **Bill Check** — upload a hospital quote or bill (photo or PDF). Each line is matched to the government **CGHS** benchmark rate and flagged: green (up to 1.5x), yellow (1.5–2.5x), red (above 2.5x), duplicate, vague, arithmetic error, or possibly included in the package. You also get a polite list of questions for the hospital.
+2. **Ilaaj Yatra** — compare the **total** cost of treatment across cities: medical + travel + stay + food + lost wages.
+
+There is also a voice/text **assistant**: hard-coded emergency rules run first, then a classifier suggests a medical department (never a diagnosis). It works with **no API key**.
+
+> **Data status.** **CGHS rates are official**: 1,998 rows each from the CGHS 2025 Y-city (Tier II) and Z-city (Tier III) lists, notified 03.10.2025 and effective 13.10.2025. Every row was checked by a second, independent extraction ([docs/DATA_CHECK.md](docs/DATA_CHECK.md)). **The hospital list is still a fictional PLACEHOLDER** until the National Hospital Directory CSV is added (see [Loading real data](#loading-real-data)), and the app shows an orange banner saying so.
+
+| Home (हिंदी) | Assistant | Hospitals + Ilaaj Yatra | Compare 3 |
+|---|---|---|---|
+| ![](docs/screenshots/01-home.png) | ![](docs/screenshots/02-assistant.png) | ![](docs/screenshots/03-plan.png) | ![](docs/screenshots/04-compare.png) |
+| **Bill Check** | **Planner** | **Home (English)** | **AI transparency** |
+| ![](docs/screenshots/05-bill.png) | ![](docs/screenshots/06-planner.png) | ![](docs/screenshots/07-home-en.png) | ![](docs/screenshots/08-transparency.png) |
+
+*(Map tiles look grey in these screenshots only because the build sandbox blocks OpenStreetMap. They load normally in a browser.)*
+
+## What makes it trustworthy
+- **No invented numbers.** Every cost line shows its **source, date and confidence**. Missing data is shown as "Not available".
+- **Category estimates, not quotes.** A private range is `CGHS benchmark × multipliers` from `data/assumptions.json`. It is labelled as our assumption, with low confidence, and is never shown as a price quoted by a real hospital.
+- **Careful wording.** The app says "above government benchmark" and never "fraud" or "overcharged". It explains that private hospitals may legally charge more.
+- **Safety first.** Emergency rules in Hindi, English and Hinglish run before any AI and show **108 / 112** call buttons. Self-harm messages also show **Tele-MANAS 14416**.
+- **Privacy.** You give consent before any health profile is saved. "Delete my data" really deletes it, and you can export your data. Bill images are processed in memory and never stored. Names, phones and IDs are masked before any LLM call, and uploaded text is treated as data, not instructions.
+- **No AI in the maths.** The cost engine is made of pure, unit-tested functions. The LLM (Gemini, optional) only rephrases facts from our API. A reply that adds any new number is rejected and replaced by a template.
+
+## Architecture
+```
+            ┌──────────────── React + Vite + TS + Tailwind (mobile-first, hi/en) ────────────────┐
+            │ Home · Assistant (Web Speech voice) · Plan/Ilaaj Yatra · Compare · Discover (Leaflet │
+            │ + OSM) · Bill Check · Planner (.ics) · Account (consent/export/delete) · Admin      │
+            └───────────────────────────────────────┬─────────────────────────────────────────────┘
+                                                    │ /api (JSON, JWT)
+┌───────────────────────────────────────────────────▼───────────────────────────────────────────────┐
+│ FastAPI  (one Docker image; also serves the React build)                                           │
+│  routers: meta · costs(estimate, yatra, hospitals/rank) · assistant · bill · auth · plans · admin  │
+│  services:                                                                                         │
+│   emergency.py  regex rules hi/en/Hinglish ── runs FIRST                                           │
+│   classifier.py TF-IDF(char+word) + LogisticRegression ⊕ keyword evidence → specialty / follow-up  │
+│   cost_engine.py · yatra.py · ranking.py   pure functions, unit-tested, no AI                      │
+│   ocr.py  OpenCV preprocess → Tesseract eng+hin (in memory) · pdfplumber for PDFs                  │
+│   bill_match.py  TF-IDF shortlist → RapidFuzz rerank → ratio vs CGHS → flags → polite questions    │
+│   masking.py → llm.py (Gemini adapter, optional, number-guarded)                                   │
+│  security: bcrypt, JWT, server-side roles, upload limit, rate limit, security headers              │
+└───────────────────────────────────────────────────┬───────────────────────────────────────────────┘
+                                 SQLAlchemy         │
+                     SQLite (local) / PostgreSQL (DATABASE_URL on Render)
+data/: raw (official files) → scripts/parse_cghs.py, load_hospitals.py → processed/ ; placeholder/ fallback
+```
+
+**Scalability notes.** The API is stateless (JWT), so it can scale horizontally. Data lives in Postgres. The CGHS index is cached in memory per process. The rate limiter is in-memory, so with several instances it should move to Redis. Adding a city is one line in `data/cities.json` plus its CGHS tier. Adding a treatment is one entry in `data/treatments.json`.
+
+## AI / ML (honest numbers — see `/transparency` in the app, `ml/metrics.json`)
+The training data is synthetic: 13 specialties × 3 languages (en / hi / Hinglish) × 10 sentence templates. The test split holds out whole **template groups**, so no test template is ever seen in training.
+
+| Test | Hybrid (used in app) | TF-IDF + LR | Keyword baseline |
+|---|---|---|---|
+| Held-out templates (n=828) | 0.97 acc | 1.00 acc | 0.75 acc |
+| Unseen symptom phrases **and** templates (n=324) | 0.75 acc | **0.35** acc | 0.75 acc |
+| Handwritten (`ml/handwritten_test.csv`) | empty — fill it in and run `python ml/train.py` | | |
+
+**Bill line → CGHS matching** (TF-IDF shortlist → RapidFuzz rerank, abbreviation expansion, penalties for variant words such as "with contrast" or "quantitative"), tested on real CGHS names with expected codes checked by hand in the PDF (`ml/eval_bill_match.py`):
+
+| Set | Correct | Wrong match | "No benchmark found" (safe) | False match |
+|---|---|---|---|---|
+| Tuning set, 54 wordings (used to tune, so optimistic) | 96% | 1 | 1 | 0 |
+| **Held-out set, 36 new wordings written after tuning** | **75%** | 2 | 7 | 0 |
+
+Room, nursing, OT, surgeon, anaesthesia, diet and medicine lines are never fuzzy-matched. CGHS has no standalone rate for them (they are inside package rates), so they show "No benchmark found" and, if a package line is present, "possibly included in package".
+
+What this means: TF-IDF + LR memorises the symptom phrases and does badly on new wording. That is why the app blends it with keyword evidence and asks a follow-up question when confidence is low (top score < 0.45 or margin < 0.15). The keyword lists were written by us, so the keyword baseline is optimistic. Real accuracy will be unknown until the handwritten set is filled in.
+
+## Run locally
+```bash
+cp .env.example .env          # set JWT_SECRET and ADMIN_PASSWORD
+pip install -r backend/requirements.txt      # plus: apt install tesseract-ocr tesseract-ocr-hin
+python ml/train.py
+cd frontend && npm ci && npm run build && cd ..
+cd backend && uvicorn app.main:app --reload  # http://localhost:8000
+```
+For frontend development, run `cd frontend && npm run dev`; it proxies `/api` to port 8000.
+
+**Tests:** `cd backend && pytest -q` (42 tests: cost engine, yatra, ranking, emergency rules, masking, bill flags, OCR, auth, consent, deletion, admin). End-to-end demo flow at 360 px:
+```bash
+BASE_URL=http://localhost:8000 node e2e/demo_flow.cjs
+```
+
+## Deploy on Render
+1. Push this repo to GitHub.
+2. In Render, choose **New → Blueprint** and pick the repo. `render.yaml` creates the Docker web service and a free PostgreSQL database.
+3. When asked, set `ADMIN_PASSWORD`. `GEMINI_API_KEY` is optional and can be left empty. `JWT_SECRET` is generated for you.
+4. After the first deploy, set `CORS_ORIGINS` to your real URL if it differs from `https://billsach.onrender.com`. Then open `/admin/login`.
+
+## Loading real data
+The CGHS PDFs are already parsed into `data/processed/` and committed; the PDFs themselves are not committed. The hospital directory could not be downloaded: data.gov.in needs a sign-in form or an API key. Add these files to `data/raw/` when you have them:
+
+| File | Where to get it | Then run |
+|---|---|---|
+| `Cghs-Rates-2025-Y-City.pdf` (Tier II) | https://www.staffnews.in/wp-content/uploads/2025/10/Cghs-Rates-2025-Y-City.pdf | `python scripts/parse_cghs.py` |
+| `Cghs-Rates-2025-Z-City.pdf` (Tier III) | https://www.staffnews.in/wp-content/uploads/2025/10/Cghs-Rates-2025-Z-City.pdf | (same command) |
+| National Hospital Directory CSV | data.gov.in "Hospital Directory" / AIKosh | `python scripts/load_hospitals.py data/raw/<file>.csv` |
+
+The parser writes `data/processed/cghs_rates.csv`, `data/processed/ward_rules.json` (general ward −5%, private ward +5%, as written in the PDF) and `docs/DATA_CHECK.md` (15 random rows with page numbers, plus the 15 treatments' pinned CGHS codes, for you to verify). `python scripts/verify_cghs.py` re-checks every row with a second extractor. Then go to **Admin → Reload data files** or restart the app; the app switches from placeholder to real data automatically. Commit `data/processed/*` so Render uses the real data.
+
+## Repository map
+`backend/` API · `frontend/` app · `ml/` classifier (`train.py`, `metrics.json`, `handwritten_test.csv`) · `data/` (`assumptions.json`, `treatments.json`, `cities.json`, `sample_bills/`, `placeholder/`) · `scripts/` parsers · `e2e/` demo-flow test · `docs/` (`DEMO_SCRIPT.md`, `PPT_CONTENT.md`, `DATA_CHECK.md`) · `CLAUDE.md` strict project rules.

@@ -1,0 +1,108 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { api } from '../lib/api'
+import { useI18n, type Key } from '../lib/i18n'
+import { inr } from '../lib/format'
+
+const paths: Record<string, string> = {
+  bill: 'M7 3h10a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1zm2 5h6M9 12h6M9 16h4',
+  route: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12-10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V9a4 4 0 0 1 4-4h2m-4 14h6a4 4 0 0 0 4-4V9',
+  mic: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zm-7 9a7 7 0 0 0 14 0M12 19v3',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+  pin: 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  chat: 'M4 5h16v11H8l-4 4V5z',
+  info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zm0-6v-5m0-3h.01',
+  alert: 'M12 3l10 18H2L12 3zm0 7v4m0 3h.01',
+  check: 'M5 12l5 5L20 7',
+  x: 'M6 6l12 12M18 6L6 18',
+  upload: 'M12 16V4m-5 5l5-5 5 5M4 20h16',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v4m8-4v4',
+  chev: 'M9 6l6 6-6 6',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',
+  hospital: 'M4 21V5h16v16M9 21v-4h6v4M12 8v5m-2.5-2.5h5',
+  home: 'M3 11l9-8 9 8M5 10v10h14V10',
+  trash: 'M4 7h16M9 7V4h6v3m-8 0l1 13h8l1-13',
+}
+export function Icon({ name, className = 'w-6 h-6' }: { name: keyof typeof paths | string; className?: string }) {
+  return <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
+}
+
+export function Loading({ label }: { label?: string }) {
+  const { t } = useI18n()
+  return <div className="flex items-center gap-3 p-6 text-teal-800" role="status"><span className="w-5 h-5 border-[3px] border-teal-700 border-t-transparent rounded-full animate-spin" />{label || t('loading')}</div>
+}
+export function Skeleton({ rows = 3 }: { rows?: number }) {
+  return <div className="space-y-3" aria-hidden>{Array.from({ length: rows }).map((_, i) => <div key={i} className="h-20 rounded-2xl bg-sand animate-pulse" />)}</div>
+}
+export function ErrorBox({ error, onRetry }: { error: any; onRetry?: () => void }) {
+  const { t } = useI18n()
+  return <div className="card border-red-200 bg-red-50 text-red-900 flex gap-3 items-start" role="alert">
+    <Icon name="alert" className="w-6 h-6 shrink-0" /><div className="flex-1"><p>{String(error?.message || error)}</p>
+      {onRetry && <button className="btn-ghost mt-2" onClick={onRetry}>{t('retry')}</button>}</div></div>
+}
+export function Empty({ children }: { children?: ReactNode }) {
+  const { t } = useI18n()
+  return <div className="card text-center muted py-8">{children || t('nothing')}</div>
+}
+const confColor: Record<string, string> = { high: 'bg-teal-100 text-teal-900', medium: 'bg-saffron-100 text-amber-900', low: 'bg-sand text-black/70' }
+export function Confidence({ level }: { level: string }) {
+  const { t } = useI18n()
+  return <span className={`chip ${confColor[level] || confColor.low}`}>{t('confidence')}: {level}</span>
+}
+export function SourceLine({ source, date, confidence }: { source?: string; date?: string; confidence?: string }) {
+  const { t } = useI18n()
+  return <div className="text-xs text-black/55 mt-1 flex flex-wrap gap-x-2 gap-y-1 items-center">
+    <span>{t('source')}: {source || t('notAvailable')}</span>{date && <span>· {date}</span>}{confidence && <Confidence level={confidence} />}</div>
+}
+export function Indicative() {
+  const { t } = useI18n()
+  return <span className="chip bg-saffron-100 text-amber-900 border border-saffron/30">{t('indicative')}</span>
+}
+const segColors: Record<string, string> = { medical: '#0f4c4a', travel: '#e8890c', stay: '#5a9e98', food: '#c7b48a', lost_wages: '#8c5a3c' }
+export function StackedBar({ parts, max }: { parts: Record<string, number>; max: number }) {
+  const { t } = useI18n()
+  const total = Object.values(parts).reduce((a, b) => a + (b || 0), 0)
+  return <div>
+    <div className="flex h-7 rounded-lg overflow-hidden bg-sand" style={{ width: `${Math.max(8, (total / max) * 100)}%` }} role="img"
+      aria-label={Object.entries(parts).map(([k, v]) => `${t(k as Key)} ${inr(v)}`).join(', ')}>
+      {Object.entries(parts).map(([k, v]) => v > 0 && <div key={k} style={{ width: `${(v / total) * 100}%`, background: segColors[k] }} title={`${t(k as Key)}: ${inr(v)}`} />)}
+    </div>
+  </div>
+}
+export function Legend() {
+  const { t } = useI18n()
+  return <div className="flex flex-wrap gap-3 text-sm">{Object.entries(segColors).map(([k, c]) =>
+    <span key={k} className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: c }} />{t(k as Key)}</span>)}</div>
+}
+export function EmergencyBar({ selfHarm }: { selfHarm?: boolean }) {
+  const { t } = useI18n()
+  return <div className="rounded-2xl bg-red-700 text-white p-4 space-y-3" role="alert">
+    <p className="font-bold text-lg">{t('emergency')}</p>
+    <div className="grid grid-cols-2 gap-2">
+      <a href="tel:108" className="btn bg-white text-red-800"><Icon name="phone" />{t('call108')}</a>
+      <a href="tel:112" className="btn bg-white text-red-800"><Icon name="phone" />{t('call112')}</a>
+    </div>
+    {selfHarm && <a href="tel:14416" className="btn bg-white text-red-800 w-full"><Icon name="phone" />Tele-MANAS 14416</a>}
+  </div>
+}
+
+type Meta = { placeholder: boolean; cities: any[]; treatments: any[]; assumptions: any; sources: any[]; assumptions_updated_at: string }
+const MetaCtx = createContext<{ meta: Meta | null; reload: () => void }>({ meta: null, reload: () => {} })
+export function MetaProvider({ children }: { children: ReactNode }) {
+  const [meta, setMeta] = useState<Meta | null>(null)
+  const reload = () => api<Meta>('/api/meta').then(setMeta).catch(() => setTimeout(reload, 3000))
+  useEffect(() => { reload() }, [])
+  return <MetaCtx.Provider value={{ meta, reload }}>{children}</MetaCtx.Provider>
+}
+export const useMeta = () => useContext(MetaCtx)
+
+export function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  return <label className="block"><span className="label">{label}</span>
+    <select className="field" value={value} onChange={e => onChange(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+}
+export function useAsync<T>(fn: () => Promise<T>, deps: any[]) {
+  const [state, setState] = useState<{ data?: T; error?: any; loading: boolean }>({ loading: true })
+  const run = () => { setState(s => ({ ...s, loading: true, error: undefined })); fn().then(data => setState({ data, loading: false })).catch(error => setState({ error, loading: false })) }
+  useEffect(run, deps)
+  return { ...state, retry: run }
+}
