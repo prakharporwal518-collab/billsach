@@ -1,0 +1,65 @@
+"""Loads reference data into the DB. Real data (data/processed) wins over placeholder (data/placeholder)."""
+import csv, json
+from sqlalchemy.orm import Session
+from ..config import DATA
+from ..models import Hospital, CghsRate, Setting, DataSource, User
+from ..security import hash_password
+from ..config import settings
+
+def _pick(name):
+    real = DATA / "processed" / name
+    if real.exists() and real.stat().st_size > 100:
+        return real, False
+    return DATA / "placeholder" / name, True
+
+def _num(v):
+    try:
+        return float(v) if v not in ("", None) else None
+    except ValueError:
+        return None
+
+def load_assumptions():
+    a = json.loads((DATA / "assumptions.json").read_text())
+    wr = DATA / "processed" / "ward_rules.json"
+    if wr.exists():  # ward rules extracted from the CGHS document itself
+        rules = json.loads(wr.read_text())
+        y = rules.get("Y") or {}
+        if y.get("general") and y.get("private"):
+            a["ward_multipliers"].update({"general": y["general"], "private": y["private"], "verified": True,
+                                          "_source": "Extracted from CGHS PDF text (data/processed/ward_rules.json)"})
+    return a
+
+def seed(db: Session, force: bool = False):
+    if force or db.query(CghsRate).count() == 0:
+        db.query(CghsRate).delete()
+        path, ph = _pick("cghs_rates.csv")
+        with open(path, newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        for r in rows:
+            db.add(CghsRate(code=r["code"], name=r["name"], specialty=r.get("specialty", ""), tier=r["tier"],
+                            nabh_rate=_num(r.get("nabh_rate")), non_nabh_rate=_num(r.get("non_nabh_rate")),
+                            page=str(r.get("page", "")), source=r.get("source", ""), is_placeholder=ph))
+        db.merge(DataSource(name="cghs_rates", is_placeholder=ph, rows=len(rows),
+                            description="CGHS 2025 rate lists (Y = Tier II, Z = Tier III)" if not ph else "PLACEHOLDER rates (fictional) — upload CGHS PDFs to data/raw"))
+    if force or db.query(Hospital).count() == 0:
+        db.query(Hospital).delete()
+        path, ph = _pick("hospitals.csv")
+        with open(path, newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        for r in rows:
+            db.add(Hospital(id=r["id"], name=r["name"], city=r["city"], district=r["district"], lat=float(r["lat"]), lon=float(r["lon"]),
+                            category=r["category"], specialties=r["specialties"], emergency_24x7=r["emergency_24x7"], nabh=r["nabh"],
+                            phone=r["phone"], address=r["address"], source=r["source"], is_placeholder=ph))
+        db.merge(DataSource(name="hospitals", is_placeholder=ph, rows=len(rows),
+                            description="National Hospital Directory (5 districts)" if not ph else "PLACEHOLDER hospitals (fictional) — upload directory CSV to data/raw"))
+    if force or db.get(Setting, "assumptions") is None:
+        db.merge(Setting(key="assumptions", value=load_assumptions(), updated_by="seed"))
+    if db.query(User).filter_by(email=settings.admin_email).first() is None:
+        db.add(User(email=settings.admin_email, password_hash=hash_password(settings.admin_password), role="admin"))
+    db.commit()
+
+def treatments():
+    return json.loads((DATA / "treatments.json").read_text())["treatments"]
+
+def cities():
+    return json.loads((DATA / "cities.json").read_text())["cities"]
