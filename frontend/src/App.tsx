@@ -8,6 +8,7 @@ import Assistant from './pages/Assistant'
 import BillCheck from './pages/BillCheck'
 import Planner from './pages/Planner'
 import Login from './pages/Login'
+import DoctorGuide from './pages/DoctorGuide'
 import Admin from './pages/Admin'
 import Transparency from './pages/Transparency'
 import Account from './pages/Account'
@@ -18,6 +19,7 @@ export default function App() {
     <Route path="plan" element={<Plan />} />
     <Route path="compare" element={<Compare />} />
     <Route path="discover" element={<Discover />} />
+    <Route path="doctor-guide" element={<DoctorGuide />} />
     <Route path="assistant" element={<Assistant />} />
     <Route path="bill" element={<BillCheck />} />
     <Route path="planner" element={<Planner />} />

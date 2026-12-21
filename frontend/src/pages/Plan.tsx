@@ -34,18 +34,20 @@ export default function Plan() {
   const [loading, setLoading] = useState(false)
   const [sel, setSel] = useState<string[]>([])
   const [view, setView] = useState<'list' | 'map'>('list')
+  const [budgetIn, setBudgetIn] = useState(sp.get('budget') || ''), [budget, setBudget] = useState(Number(sp.get('budget')) || 0)
+  useEffect(() => { const h = setTimeout(() => setBudget(Number(budgetIn) || 0), 400); return () => clearTimeout(h) }, [budgetIn])
   useEffect(() => { saveInputs(inputs) }, [inputs])
   const ready = treatment && home
   const load = () => {
     if (!ready) return
     setLoading(true); setErr(null)
     Promise.all([
-      api('/api/hospitals/rank', { body: { treatment_id: treatment, home_city: home, ward, weights, inputs, limit: 8 } }),
+      api('/api/hospitals/rank', { body: { treatment_id: treatment, home_city: home, ward, weights, inputs, limit: 8, ...(budget > 0 && { max_budget: budget }) } }),
       api('/api/yatra', { body: { treatment_id: treatment, home_city: home, ward, inputs, options: (meta?.cities || []).map((c: any) => ({ city: c.id, category: yCat })) } }),
     ]).then(([r, y]) => { setRank(r); setYatra(y); setSel(s => s.length ? s.filter(id => r.results.some((x: any) => x.hospital.id === id)) : pickDiverse(r.results)) })
       .catch(setErr).finally(() => setLoading(false))
   }
-  useEffect(() => { const h = setTimeout(load, 250); return () => clearTimeout(h) }, [treatment, home, ward, JSON.stringify(inputs), JSON.stringify(weights), yCat, meta])
+  useEffect(() => { const h = setTimeout(load, 250); return () => clearTimeout(h) }, [treatment, home, ward, JSON.stringify(inputs), JSON.stringify(weights), yCat, meta, budget])
   const maxY = useMemo(() => Math.max(1, ...(yatra?.results || []).map((r: any) => r.trip.total.typical || 0)), [yatra])
   const tr = meta?.treatments.find((x: any) => x.id === treatment)
   const toggle = (id: string) => setSel(s => s.includes(id) ? s.filter(x => x !== id) : s.length >= 3 ? s : [...s, id])
@@ -64,6 +66,11 @@ export default function Plan() {
         <Select label={t('homeCity')} value={home} onChange={v => set('home', v)} options={[['', hi ? 'चुनें' : 'Choose'], ...meta.cities.map((c: any): [string, string] => [c.id, p(c, 'name')])]} />
         <Select label={t('ward')} value={ward} onChange={v => set('ward', v)} options={(['general', 'semi_private', 'private'] as const).map(w => [w, t(w)])} />
       </div>
+      <label className="block"><span className="label">{hi ? 'मेरा बजट, पूरी यात्रा (वैकल्पिक)' : 'My budget for the whole trip (optional)'}</span>
+        <span className="relative block"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-black/60" aria-hidden>₹</span>
+          <input className="field num pl-7" type="number" inputMode="numeric" min={0} max={100000000} value={budgetIn} onChange={e => setBudgetIn(e.target.value.replace(/[^0-9]/g, ''))}
+            placeholder={hi ? 'जैसे 200000' : 'e.g. 200000'} /></span>
+        <span className="block text-sm text-black/60 mt-1">{budget > 0 ? (hi ? `सिर्फ़ वे अस्पताल जिनका सामान्य अनुमान ${inr(budget)} या कम है` : `Only hospitals whose typical estimate is ${inr(budget)} or less`) : (hi ? 'खाली छोड़ें तो सभी दिखेंगे' : 'Leave empty to see all')}</span></label>
     </div>
     {!ready && <p className="text-black/65 border-l-4 border-saffron pl-3">{hi ? 'इलाज और अपना शहर चुनें। फिर हम हर अस्पताल श्रेणी का अनुमान और आने-जाने, ठहरने, खाने का खर्च जोड़कर दिखाएँगे।' : 'Choose a treatment and your home city. We then add the category estimate to travel, stay and food for each hospital.'}</p>}
     {err && <ErrorBox error={err} onRetry={load} />}
@@ -87,15 +94,19 @@ export default function Plan() {
             <input type="range" min={0} max={1} step={0.05} value={weights[k]} className="flex-1 accent-teal-800 h-11" onChange={e => setWeights({ ...weights, [k]: Number(e.target.value) })} />
             <span className="w-10 text-right num">{Math.round(weights[k] * 100)}</span></label>)}</div>
         </details>
+        {rank.over_budget > 0 && <p className="border-l-4 border-saffron pl-3 text-sm" role="status">{hi
+          ? `${rank.over_budget} अस्पताल छिपाए गए: उनका सामान्य अनुमान आपके बजट ${inr(rank.max_budget)} से ज़्यादा है। यह अनुमान है, असली बिल अलग हो सकता है।`
+          : `${rank.over_budget} hospitals hidden: their typical estimate is above your budget of ${inr(rank.max_budget)}. This is an estimate; the real bill can differ.`}
+          {' '}<button className="underline text-teal-800 font-semibold min-h-10" onClick={() => setBudgetIn('')}>{hi ? 'बजट हटाएँ' : 'Remove budget'}</button></p>}
         {view === 'map' && <HospitalMap hospitals={rank.results.map((r: any) => r.hospital)} home={rank.home_city} selected={sel} />}
-        {rank.results.length === 0 && <p className="card muted">{t('nothing')}</p>}
+        {rank.results.length === 0 && <p className="card muted">{rank.over_budget > 0 ? (hi ? 'इस बजट में कोई अस्पताल नहीं। सामान्य वार्ड या ज़्यादा बजट आज़माएँ, या नीचे Ilaaj Yatra में दूसरे शहर देखें।' : 'No hospital fits this budget. Try the general ward or a higher budget, or see other cities in Ilaaj Yatra below.') : t('nothing')}</p>}
         {rank.results.length > 0 && <ol className="card p-0 divide-y divide-rule overflow-hidden">{rank.results.map((r: any, i: number) => {
           const h = r.hospital, on = sel.includes(h.id), full = !on && sel.length >= 3
           return <li key={h.id} className={`flex gap-3 px-4 py-4 transition-colors ${on ? 'bg-teal-50 shadow-[inset_4px_0_0_var(--color-saffron)]' : ''}`}>
             <span className="display num text-3xl font-bold text-teal-700 w-7 leading-none pt-0.5" aria-hidden>{i + 1}</span>
             <div className="flex-1 min-w-0">
               <p className="font-bold leading-snug">{h.name}</p>
-              <p className="muted flex flex-wrap gap-x-3"><span>{t(h.category)}</span><span>{h.district}</span><span className="num">{r.trip.distance_km} km ({t('approx')})</span></p>
+              <p className="muted flex flex-wrap gap-x-3"><span>{t(h.category)}</span><span>{h.district}</span><span className="num">{r.trip.distance_km} km ({h.location_precision === 'city' ? (hi ? 'शहर केंद्र तक' : 'to city centre') : t('approx')})</span></p>
               <dl className="mt-2">
                 <dt className="text-xs text-black/60">{hi ? 'कुल यात्रा खर्च, सामान्य' : 'Whole trip, typical'}</dt><dd className="num text-2xl font-bold text-teal-900 leading-tight">{inr(r.trip.total.typical)}</dd>
                 <dt className="sr-only">{hi ? 'इलाज, श्रेणी अनुमान' : 'Treatment, category estimate'}</dt>
@@ -108,11 +119,11 @@ export default function Plan() {
               <input type="checkbox" className="w-6 h-6 accent-teal-800" checked={on} disabled={full} onChange={() => toggle(h.id)} aria-label={`${t('compare')} ${h.name}`} />{t('compare')}</label>
           </li>
         })}</ol>}
-        <div className="sticky bottom-20 md:bottom-4 z-10">
+        {rank.results.length > 0 && <div className="sticky bottom-20 md:bottom-4 z-10">
           <button className="btn-accent w-full shadow-[0_6px_20px_-6px_rgba(14,59,57,.45)]" disabled={sel.length < 2}
             onClick={() => nav(`/compare?treatment=${treatment}&home=${home}&ward=${ward}&ids=${sel.join(',')}`)}>
             {t('compare')} <span className="num">({sel.length}/3)</span> <Icon name="chev" /></button>
-        </div>
+        </div>}
       </section>
       {yatra && <section className="space-y-3" aria-labelledby="yatra">
         <div>
@@ -128,7 +139,8 @@ export default function Plan() {
           <ul className="divide-y divide-rule">{yRows.map((r: any, i: number) => <li key={r.city.id} className="px-4 py-4">
             <div className="flex justify-between items-baseline gap-3 mb-2">
               <p><b className="text-lg">{p(r.city, 'name')}</b> <span className="muted num">{r.trip.distance_km} km</span>
-                {i === 0 && r.trip.total.typical != null && <span className="chip bg-teal-100 text-ok ml-2 align-middle">{hi ? 'सबसे कम कुल' : 'Lowest total'}</span>}</p>
+                {i === 0 && r.trip.total.typical != null && <span className="chip bg-teal-100 text-ok ml-2 align-middle">{hi ? 'सबसे कम कुल' : 'Lowest total'}</span>}
+                {budget > 0 && r.trip.total.typical > budget && <span className="chip bg-saffron-100 text-high ml-2 align-middle">{hi ? 'बजट से ज़्यादा' : 'Above your budget'}</span>}</p>
               <b className="num text-lg text-teal-900 whitespace-nowrap">{inr(r.trip.total.typical)}</b>
             </div>
             <StackedBar max={maxY} parts={{ medical: r.trip.medical.typical || 0, travel: r.trip.travel, stay: r.trip.stay, food: r.trip.food, lost_wages: r.trip.lost_wages }} />

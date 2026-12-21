@@ -22,10 +22,14 @@ class HospitalIn(BaseModel):
     nabh: str = "Not available"
     phone: str = "Not available"
     address: str = "Not available"
+    facility_type: str = "Not available"
+    services: str = Field("Not available", max_length=2000)
     source: str = Field(..., min_length=3, max_length=200, description="Where this information comes from (required)")
 
+FACILITY_TYPES = ("hospital", "clinic", "dispensary", "chc", "medical_college", "diagnostic", "Not available")
+
 def _validate(h: HospitalIn):
-    if h.category not in CATS or not repo.city(h.city) or h.emergency_24x7 not in ("yes", "no", "Not available"):
+    if h.category not in CATS or not repo.city(h.city) or h.emergency_24x7 not in ("yes", "no", "Not available") or h.facility_type not in FACILITY_TYPES:
         raise HTTPException(422, "Invalid category, city or emergency value")
 
 @router.get("/hospitals")
@@ -38,6 +42,7 @@ def upsert_hospital(hid: str, body: HospitalIn, db: Session = Depends(get_db), a
     h = db.get(Hospital, hid) or Hospital(id=hid[:40], is_placeholder=False)
     for k, v in body.model_dump().items():
         setattr(h, k, v)
+    h.facility_basis = "admin" if body.facility_type != "Not available" else ""
     h.updated_at = now()
     db.add(h); db.commit()
     return repo.hospital_dict(h)

@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { ErrorBox, Skeleton, useMeta } from '../components/ui'
 
-const FIELDS = ['name', 'city', 'district', 'lat', 'lon', 'category', 'specialties', 'emergency_24x7', 'nabh', 'phone', 'address', 'source'] as const
+const FIELDS = ['name', 'city', 'district', 'lat', 'lon', 'category', 'facility_type', 'specialties', 'services', 'emergency_24x7', 'nabh', 'phone', 'address', 'source'] as const
 export default function Admin() {
   const { user, ready } = useAuth()
   const { reload: reloadMeta } = useMeta()
@@ -33,7 +33,7 @@ export default function Admin() {
     </header>
     {msg && <p className="rounded-xl border border-ok/40 bg-teal-50 text-ok font-semibold px-4 py-3" role="status">{msg}</p>}
     {err && <ErrorBox error={err} />}
-    {!fresh ? <Skeleton /> : <>
+    {!fresh ? <Skeleton /> : <div className="grid gap-6 md:grid-cols-2 md:items-start">
       <section className="space-y-3" aria-labelledby="status">
         <h2 id="status" className="text-xl font-bold text-teal-900">Data status</h2>
         <ul className="card p-0 divide-y divide-rule">{fresh.sources.map((s: any) => <li key={s.name} className="px-4 py-3">
@@ -60,7 +60,7 @@ export default function Admin() {
         {llm && <p className={`text-sm rounded-lg px-3 py-2 ${llm.engine === 'gemini' ? 'bg-teal-50 text-teal-900' : 'bg-alarm/5 text-alarm'}`}>
           {llm.engine === 'gemini' ? <><b>Gemini ({llm.model_used}) answered:</b> {llm.text}</> : <><b>Gemini failed:</b> {llm.last_error || llm.engine}</>}</p>}
       </section>
-    </>}
+    </div>}
     <section className="space-y-3" aria-labelledby="ass">
       <div><h2 id="ass" className="text-xl font-bold text-teal-900">Assumptions</h2><p className="muted">Change values only; the keys are fixed. Private ranges use these multipliers.</p></div>
       <textarea className="field font-mono text-xs min-h-80 py-3 leading-relaxed" value={ass} onChange={e => setAss(e.target.value)} spellCheck={false} aria-label="Assumptions JSON" />
@@ -68,12 +68,13 @@ export default function Admin() {
     </section>
     <section className="space-y-3" aria-labelledby="hosp">
       <div className="flex justify-between items-end gap-3"><h2 id="hosp" className="text-xl font-bold text-teal-900">Hospitals <span className="num text-black/55 font-normal">{hs.length}</span></h2>
-        <button className="btn-ghost px-4" onClick={() => setEdit({ id: 'new-' + Date.now(), name: '', city: 'bhopal', district: 'Bhopal', lat: 23.26, lon: 77.41, category: 'Not available', specialties: '', emergency_24x7: 'Not available', nabh: 'Not available', phone: 'Not available', address: 'Not available', source: '' })}>Add hospital</button></div>
+        <button className="btn-ghost px-4" onClick={() => setEdit({ id: 'new-' + Date.now(), name: '', city: 'bhopal', district: 'Bhopal', lat: 23.26, lon: 77.41, category: 'Not available', specialties: '', emergency_24x7: 'Not available', nabh: 'Not available', phone: 'Not available', address: 'Not available', facility_type: 'Not available', services: 'Not available', source: '' })}>Add hospital</button></div>
       {edit && <div className="card space-y-3 border-2 border-teal-900">
         <p className="font-bold text-teal-900">{edit.name || 'New hospital'}</p>
         <p className="text-sm border-l-4 border-saffron pl-3">Enter only verified information and name the source. Unknown = "Not available".</p>
-        <div className="grid grid-cols-2 gap-3">{FIELDS.map(f => <label key={f} className={`block ${['name', 'specialties', 'address', 'source'].includes(f) ? 'col-span-2' : ''}`}><span className="label">{f}</span>
+        <div className="grid grid-cols-2 gap-3">{FIELDS.map(f => <label key={f} className={`block ${['name', 'specialties', 'services', 'address', 'source'].includes(f) ? 'col-span-2' : ''}`}><span className="label">{f}</span>
           {f === 'category' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['government', 'private_unstated', 'private_non_nabh', 'private_nabh', 'Not available'].map(c => <option key={c}>{c}</option>)}</select>
+            : f === 'facility_type' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['hospital', 'clinic', 'diagnostic', 'dispensary', 'chc', 'medical_college', 'Not available'].map(c => <option key={c}>{c}</option>)}</select>
             : f === 'emergency_24x7' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['yes', 'no', 'Not available'].map(c => <option key={c}>{c}</option>)}</select>
               : f === 'city' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['bhopal', 'indore', 'sehore', 'vidisha', 'raisen'].map(c => <option key={c}>{c}</option>)}</select>
                 : <input className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })} />}</label>)}</div>

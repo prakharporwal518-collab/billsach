@@ -1,0 +1,19 @@
+{
+  "_source": "Postgraduate medical qualifications recognised in India (NMC / NBEMS). Every specialist first holds MBBS. A doctor may hold another recognised degree; always verify the registration number.",
+  "_note": "General guidance on which kind of specialist to see. No individual doctor is named or recommended.",
+  "specialties": {
+    "general_medicine": {"en": "Physician (general medicine)", "hi": "फ़िज़िशियन (सामान्य चिकित्सा)", "degrees": ["MD (General Medicine)", "DNB (General Medicine)"], "super": false},
+    "orthopaedics": {"en": "Orthopaedic surgeon (bones and joints)", "hi": "हड्डी रोग विशेषज्ञ (ऑर्थोपेडिक सर्जन)", "degrees": ["MS (Orthopaedics)", "DNB (Orthopaedics)", "D.Ortho"], "super": false},
+    "cardiology": {"en": "Cardiologist (heart)", "hi": "हृदय रोग विशेषज्ञ (कार्डियोलॉजिस्ट)", "degrees": ["DM (Cardiology)", "DNB (Cardiology)"], "super": true},
+    "ophthalmology": {"en": "Eye specialist (ophthalmologist)", "hi": "नेत्र रोग विशेषज्ञ", "degrees": ["MS (Ophthalmology)", "DNB (Ophthalmology)", "DO"], "super": false},
+    "ent": {"en": "ENT specialist (ear, nose, throat)", "hi": "नाक-कान-गला विशेषज्ञ", "degrees": ["MS (ENT)", "DNB (ENT)", "DLO"], "super": false},
+    "obgyn": {"en": "Gynaecologist and obstetrician", "hi": "स्त्री एवं प्रसूति रोग विशेषज्ञ", "degrees": ["MS or MD (Obstetrics and Gynaecology)", "DNB (Obstetrics and Gynaecology)", "DGO"], "super": false},
+    "paediatrics": {"en": "Paediatrician (children)", "hi": "शिशु रोग विशेषज्ञ", "degrees": ["MD (Paediatrics)", "DNB (Paediatrics)", "DCH"], "super": false},
+    "general_surgery": {"en": "General surgeon", "hi": "सामान्य सर्जन", "degrees": ["MS (General Surgery)", "DNB (General Surgery)"], "super": false},
+    "urology": {"en": "Urologist", "hi": "मूत्र रोग विशेषज्ञ (यूरोलॉजिस्ट)", "degrees": ["MCh (Urology)", "DNB (Urology)"], "super": true},
+    "nephrology": {"en": "Nephrologist (kidney)", "hi": "किडनी रोग विशेषज्ञ (नेफ्रोलॉजिस्ट)", "degrees": ["DM (Nephrology)", "DNB (Nephrology)"], "super": true},
+    "neurology": {"en": "Neurologist (brain and nerves)", "hi": "तंत्रिका रोग विशेषज्ञ (न्यूरोलॉजिस्ट)", "degrees": ["DM (Neurology)", "DNB (Neurology)"], "super": true},
+    "dermatology": {"en": "Dermatologist (skin)", "hi": "त्वचा रोग विशेषज्ञ", "degrees": ["MD (Dermatology, Venereology and Leprosy)", "DNB (Dermatology)", "DVD"], "super": false},
+    "psychiatry": {"en": "Psychiatrist (mental health)", "hi": "मनोचिकित्सक", "degrees": ["MD (Psychiatry)", "DNB (Psychiatry)", "DPM"], "super": true}
+  }
+}

@@ -8,10 +8,18 @@ from collections import Counter
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CITIES = {c["id"]: c for c in json.loads((ROOT / "data" / "cities.json").read_text())["cities"]}
 MAX_KM = 80  # a hospital listed in a district but mapped further than this from its centre has bad coordinates
-SPEC_KW = {"ortho": "orthopaedics", "cardio": "cardiology", "ophthal": "ophthalmology", "eye": "ophthalmology", "ent": "ent",
-           "e.n.t": "ent", "gyn": "obgyn", "obst": "obgyn", "paed": "paediatrics", "pediat": "paediatrics", "surg": "general_surgery",
-           "uro": "urology", "nephro": "nephrology", "dialysis": "nephrology", "neuro": "neurology", "derma": "dermatology",
-           "skin": "dermatology", "psych": "psychiatry", "medicine": "general_medicine"}
+# Keyword -> specialty. Matched at the START of a word, so "ent" does not hit "equipment"/"treatment" and "uro" does not hit "neuro".
+SPEC_KW = {"ortho": "orthopaedics", "cardio": "cardiology", "cardiac": "cardiology", "heart": "cardiology", "ophthal": "ophthalmology",
+           "eye": "ophthalmology", "cataract": "ophthalmology", "retina": "ophthalmology", "ent": "ent", "e.n.t": "ent",
+           "gyn": "obgyn", "gynae": "obgyn", "obst": "obgyn", "maternity": "obgyn", "paed": "paediatrics", "pediat": "paediatrics",
+           "surg": "general_surgery", "uro": "urology", "nephro": "nephrology", "dialysis": "nephrology", "neuro": "neurology",
+           "derma": "dermatology", "skin": "dermatology", "psych": "psychiatry", "medicine": "general_medicine"}
+# Directory care types we show, and what an official name says when the care type is blank.
+CARE_TYPE = {"hospital": "hospital", "clinic": "clinic", "dispensary": "dispensary", "community health": "chc",
+             "medical college": "medical_college", "institute": "medical_college", "diagnostic": "diagnostic"}
+NAME_TYPE = [(r"diagnost|patholog|imaging|\bscan|laborator|\blabs?\b|radiolog", "diagnostic"), (r"medical college", "medical_college"),
+             (r"hospital|nursing home|\bhosp\b|medical cent(er|re)|healthcare|\binstitute\b", "hospital"),
+             (r"clinic|polyclinic", "clinic"), (r"dispensary", "dispensary"), (r"\bchc\b|community health", "chc")]
 BLANK = ("", "na", "n/a", "0", "nil", "-", "null", "none", "not available")
 
 def norm(k):
@@ -42,6 +50,23 @@ def category(cat_raw, acc):
         return "private_nabh" if "nabh" in acc.lower() else "private_unstated"
     return "Not available"  # unknown -> no estimate is shown for it, never guessed
 
+def spec_pattern(k):
+    """Keyword must start a word (not after a letter or hyphen); the short ENT keywords must also end the word."""
+    tail = r"(?![a-z])" if k in ("ent", "e.n.t") else ""
+    return r"(?<![a-z\-])" + re.escape(k) + tail
+
+def facility(care_raw, name):
+    """Facility type from the directory's own care-type field; if blank, from what the official name itself says."""
+    c = care_raw.lower()
+    for k, v in CARE_TYPE.items():
+        if k in c:
+            return v, "directory"
+    n = name.lower()
+    for pat, v in NAME_TYPE:
+        if re.search(pat, n):
+            return v, "name"
+    return "Not available", ""
+
 def convert(rows, source_name):
     out, skipped, seen = [], Counter(), set()
     for i, r in enumerate(rows):
@@ -67,8 +92,11 @@ def convert(rows, source_name):
             skipped["duplicate"] += 1; continue
         seen.add(key)
         acc = col(r, "accreditation")
-        spec_raw = (col(r, "specialties", "speciality") + " " + col(r, "facilities")).lower()
-        specs = sorted({v for k, v in SPEC_KW.items() if k in spec_raw})
+        # the directory stores line breaks as a literal "\\n"; turn them (and real ones) into spaces before matching words
+        spec_raw = re.sub(r"\\n|\s+", " ", (col(r, "specialties", "speciality") + " " + col(r, "facilities")).lower())
+        specs = sorted({v for k, v in SPEC_KW.items() if re.search(spec_pattern(k), spec_raw)})
+        ftype, fbasis = facility(col(r, "hospitalcaretype", "caretype"), name)
+        services = re.sub(r"\\n", " ", "; ".join(x for x in (col(r, "facilities"), col(r, "miscellaneousfacilities"), col(r, "specialties", "speciality")) if x))
         em = col(r, "emergencyservices").lower()
         out.append({"id": f"nhd-{col(r, 'srno') or i}", "name": name, "city": city, "district": cc["name_en"],
                     "lat": round(lat, 6), "lon": round(lon, 6), "category": category(col(r, "hospitalcategory", "category"), acc),
@@ -77,13 +105,25 @@ def convert(rows, source_name):
                     "nabh": acc or "Not available",
                     "phone": col(r, "telephone", "mobilenumber", "emergencynum") or "Not available",
                     "address": col(r, "addressoriginalfirstline", "address") or "Not available",
+                    "facility_type": ftype, "facility_basis": fbasis, "services": services[:2000] or "Not available",
                     "source": f"National Hospital Directory ({source_name})"})
     return out, skipped
+
+def mark_city_level(out):
+    """The directory places many hospitals exactly on the city's centre point: it knew the city, not the address.
+    Mark a point as city-level when 3+ hospitals share it within 300 m of our district centre; their distance is unknown."""
+    shared = Counter((h["lat"], h["lon"]) for h in out)
+    for h in out:
+        c = CITIES[h["city"]]
+        city_level = shared[(h["lat"], h["lon"])] >= 3 and km(h["lat"], h["lon"], c["lat"], c["lon"]) < 0.3
+        h["location_precision"] = "city" if city_level else "exact"
+    return out
 
 def main(path):
     path = pathlib.Path(path)
     with open(path, newline="", encoding="utf-8-sig", errors="ignore") as fh:
         out, skipped = convert(list(csv.DictReader(fh)), path.name)
+    mark_city_level(out)
     if not out:
         sys.exit("No hospitals found for Bhopal/Indore/Sehore/Vidisha/Raisen. Check the file has State, District and "
                  "Location_Coordinates columns. Nothing was written.")
@@ -95,6 +135,9 @@ def main(path):
     print("  by city:", dict(Counter(h["city"] for h in out)))
     print("  by category:", dict(Counter(h["category"] for h in out)))
     print("  with orthopaedics listed:", sum("orthopaedics" in h["specialties"] for h in out))
+    print("  by facility type:", dict(Counter(h["facility_type"] for h in out)))
+    print("  location only to city level:", dict(Counter(h["city"] for h in out if h["location_precision"] == "city")))
+    print("  with services listed:", sum(h["services"] != "Not available" for h in out))
     for why, n in skipped.items():
         print(f"  skipped ({why}): {n}")
 
