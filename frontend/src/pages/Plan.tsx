@@ -123,7 +123,7 @@ export default function Plan() {
               <Checkbox checked={on} disabled={full} onCheckedChange={() => toggle(h.id)} aria-label={`${t('compare')} ${h.name}`} />{t('compare')}</label>
           </li>
         })}</ol>}
-        {rank.results.length > 0 && <div className="sticky bottom-20 md:bottom-4 z-10">
+        {rank.results.length > 0 && <div className="sticky bottom-20 lg:bottom-4 z-10">
           <button className="btn-accent w-full shadow-[0_6px_20px_-6px_rgba(14,59,57,.45)]" disabled={sel.length < 2}
             onClick={() => nav(`/compare?treatment=${treatment}&home=${home}&ward=${ward}&ids=${sel.join(',')}`)}>
             {t('compare')} <span className="num">({sel.length}/3)</span> <Icon name="chev" /></button>
