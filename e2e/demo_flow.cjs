@@ -12,7 +12,7 @@ const step = (n, m) => console.log(`  ✓ ${n}. ${m}`)
   const expect = async (cond, msg) => { if (!(await cond)) throw new Error('FAILED: ' + msg) }
   try {
     await pg.goto(BASE + '/'); await pg.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('bs_lang', 'hi') }); await pg.reload()
-    await expect(pg.getByText('मेरा बिल जाँचें').first().isVisible(), 'home shows Check my bill'); await shot('01-home'); step(1, 'Home has the two main buttons')
+    await expect(pg.getByRole('link', { name: 'मेरा बिल जाँचें' }).first().isVisible(), 'home shows Check my bill'); await shot('01-home'); step(1, 'Home has the two main buttons')
 
     // Emergency rules run before AI
     await pg.goto(BASE + '/assistant'); await pg.fill('#sym', 'papa ke seene me tez dard hai'); await pg.getByRole('button', { name: 'भेजें' }).click()
