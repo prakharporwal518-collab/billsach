@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
-import { ErrorBox } from '../components/ui'
+import { ErrorBox, Icon } from '../components/ui'
 
 export default function Login({ admin }: { admin?: boolean }) {
   const { t, lang } = useI18n()
@@ -22,17 +22,26 @@ export default function Login({ admin }: { admin?: boolean }) {
       nav(admin ? '/admin' : sp.get('next') || '/planner')
     } catch (e) { setErr(e) } finally { setBusy(false) }
   }
-  return <div className="space-y-4 max-w-md mx-auto">
-    <h1 className="text-2xl font-bold text-teal-900">{admin ? 'Admin login' : mode === 'login' ? t('login') : t('register')}</h1>
-    {!admin && <p className="muted">{hi ? 'योजना सहेजने के लिए खाता चाहिए। बिल जाँच और खर्च तुलना बिना लॉगिन के चलती है।' : 'An account is needed only to save plans. Bill Check and cost comparison work without login.'}</p>}
-    <form className="card space-y-3" onSubmit={submit}>
-      <label className="block"><span className="label">{t('email')}</span><input className="field" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <label className="block"><span className="label">{t('password')}</span><input className="field" type="password" minLength={8} required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} />
-        {mode === 'register' && <span className="text-xs text-black/55">{hi ? 'कम से कम 8 अक्षर' : 'At least 8 characters'}</span>}</label>
-      {err && <ErrorBox error={err} />}
-      <button className="btn-primary w-full" disabled={busy}>{mode === 'login' ? t('login') : t('register')}</button>
-      {!admin && <button type="button" className="text-teal-700 underline w-full min-h-10" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-        {mode === 'login' ? (hi ? 'नया खाता बनाएँ' : 'New here? Create an account') : (hi ? 'पहले से खाता है? लॉगिन करें' : 'Have an account? Login')}</button>}
+  const points = hi ? ['बिल जाँच और खर्च तुलना बिना लॉगिन के चलती है', 'बिल की तस्वीर कभी सहेजी नहीं जाती', 'कभी भी अपना सारा डेटा हमेशा के लिए मिटा सकते हैं']
+    : ['Bill Check and cost comparison work without login', 'Bill images are never stored', 'You can permanently delete all your data at any time']
+  return <div className="space-y-5 max-w-md mx-auto">
+    <header>
+      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{admin ? 'Admin login' : mode === 'login' ? t('login') : t('register')}</h1>
+      <p className="text-black/65 mt-1">{admin ? 'For the person who maintains BillSach data.' : hi ? 'खाता केवल योजना, बजट और रिमाइंडर सहेजने के लिए चाहिए।' : 'You need an account only to save plans, budgets and reminders.'}</p>
+    </header>
+    <form className="card p-0 overflow-hidden" onSubmit={submit}>
+      <div className={`h-1.5 ${admin ? 'bg-teal-900' : 'bg-saffron'}`} />
+      <div className="p-4 space-y-4">
+        <label className="block"><span className="label">{t('email')}</span><input className="field" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label className="block"><span className="label">{t('password')}</span><input className="field" type="password" minLength={8} required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} aria-describedby={mode === 'register' ? 'pwhint' : undefined} />
+          {mode === 'register' && <span id="pwhint" className="block text-sm text-black/60 mt-1">{hi ? 'कम से कम 8 अक्षर' : 'At least 8 characters'}</span>}</label>
+        {err && <ErrorBox error={err} />}
+        <button className={`${mode === 'register' ? 'btn-accent' : 'btn-primary'} w-full`} disabled={busy}>{busy ? (hi ? 'रुकिए…' : 'Please wait…') : mode === 'login' ? t('login') : t('register')}</button>
+      </div>
+      {!admin && <div className="border-t border-rule bg-sand/60 px-4 py-2 text-center">
+        <button type="button" className="text-teal-800 font-semibold underline min-h-11" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setErr(null) }}>
+          {mode === 'login' ? (hi ? 'नया खाता बनाएँ' : 'New here? Create an account') : (hi ? 'पहले से खाता है? लॉगिन करें' : 'Have an account? Login')}</button></div>}
     </form>
+    {!admin && <ul className="space-y-2 text-black/75">{points.map(x => <li key={x} className="flex gap-3 items-start"><Icon name="shield" className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" /><span>{x}</span></li>)}</ul>}
   </div>
 }
