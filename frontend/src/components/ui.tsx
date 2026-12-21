@@ -2,6 +2,9 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { api } from '../lib/api'
 import { useI18n, type Key } from '../lib/i18n'
 import { inr } from '../lib/format'
+import { Skeleton as SkeletonBlock } from '@/components/ui/skeleton'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 
 const paths: Record<string, string> = {
   bill: 'M7 3h10a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1zm2 5h6M9 12h6M9 16h4',
@@ -32,13 +35,13 @@ export function Loading({ label }: { label?: string }) {
   return <div className="flex items-center gap-3 p-6 text-teal-800" role="status"><span className="w-5 h-5 border-[3px] border-teal-700 border-t-transparent rounded-full animate-spin" />{label || t('loading')}</div>
 }
 export function Skeleton({ rows = 3 }: { rows?: number }) {
-  return <div className="space-y-3" aria-hidden>{Array.from({ length: rows }).map((_, i) => <div key={i} className="h-20 rounded-2xl bg-sand animate-pulse" />)}</div>
+  return <div className="space-y-3" aria-hidden>{Array.from({ length: rows }).map((_, i) => <SkeletonBlock key={i} className="h-20" />)}</div>
 }
 export function ErrorBox({ error, onRetry }: { error: any; onRetry?: () => void }) {
   const { t } = useI18n()
-  return <div className="card border-red-200 bg-red-50 text-red-900 flex gap-3 items-start" role="alert">
-    <Icon name="alert" className="w-6 h-6 shrink-0" /><div className="flex-1"><p>{String(error?.message || error)}</p>
-      {onRetry && <button className="btn-ghost mt-2" onClick={onRetry}>{t('retry')}</button>}</div></div>
+  return <Alert variant="destructive">
+    <Icon name="alert" /><AlertDescription className="text-ink"><p>{String(error?.message || error)}</p>
+      {onRetry && <button className="btn-ghost mt-2" onClick={onRetry}>{t('retry')}</button>}</AlertDescription></Alert>
 }
 export function Empty({ children }: { children?: ReactNode }) {
   const { t } = useI18n()
@@ -47,7 +50,7 @@ export function Empty({ children }: { children?: ReactNode }) {
 const confColor: Record<string, string> = { high: 'bg-teal-100 text-teal-900', medium: 'bg-saffron-100 text-amber-900', low: 'bg-sand text-black/70' }
 export function Confidence({ level }: { level: string }) {
   const { t } = useI18n()
-  return <span className={`chip ${confColor[level] || confColor.low}`}>{t('confidence')}: {level}</span>
+  return <Badge className={confColor[level] || confColor.low}>{t('confidence')}: {level}</Badge>
 }
 export function SourceLine({ source, date, confidence }: { source?: string; date?: string; confidence?: string }) {
   const { t } = useI18n()
@@ -56,7 +59,7 @@ export function SourceLine({ source, date, confidence }: { source?: string; date
 }
 export function Indicative() {
   const { t } = useI18n()
-  return <span className="chip bg-saffron-100 text-amber-900 border border-saffron/30">{t('indicative')}</span>
+  return <Badge variant="saffron">{t('indicative')}</Badge>
 }
 export const SEG: Record<string, string> = { medical: '#0f4c4a', travel: '#e8890c', stay: '#5a9e98', food: '#c7b48a', lost_wages: '#8c5a3c' }
 export function StackedBar({ parts, max }: { parts: Record<string, number>; max: number }) {

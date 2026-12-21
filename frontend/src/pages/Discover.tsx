@@ -4,6 +4,10 @@ import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { EmergencyBar, Empty, ErrorBox, Icon, Select, Skeleton, useAsync, useMeta } from '../components/ui'
 import HospitalMap, { CAT_COLOR } from '../components/HospitalMap'
+import { More } from '@/components/ui/more'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Badge } from '@/components/ui/badge'
 
 export const SPECIALTIES: Record<string, [string, string]> = {
   general_medicine: ['General Medicine', 'सामान्य चिकित्सा'], orthopaedics: ['Orthopaedics (bones & joints)', 'हड्डी रोग (ऑर्थोपेडिक्स)'],
@@ -67,10 +71,10 @@ export default function Discover() {
           <dt className="text-black/60">{hi ? 'फ़ोन' : 'Phone'}</dt><dd className="num">{t(h.phone)}</dd>
         </dl>
         <div className="pl-6 flex flex-wrap gap-1.5">{specs.length ? specs.map((x: string) =>
-          <span key={x} className={`chip font-medium ${x === spec ? 'bg-teal-900 text-white' : 'bg-teal-50 text-teal-900'}`}>{SPECIALTIES[x]?.[hi ? 1 : 0] || x}</span>)
+          <Badge key={x} className={`font-medium ${x === spec ? 'bg-teal-900 text-white' : 'bg-teal-50 text-teal-900'}`}>{SPECIALTIES[x]?.[hi ? 1 : 0] || x}</Badge>)
           : <span className="text-sm text-black/55">{hi ? 'विभाग' : 'Departments'}: {t('notAvailable')}</span>}</div>
-        {h.services !== 'Not available' && <details className="pl-6"><summary className="text-sm text-teal-700 underline cursor-pointer min-h-10 flex items-center">{hi ? 'सुविधाएँ और सेवाएँ (निर्देशिका से)' : 'Facilities and services (from the directory)'}</summary>
-          <p className="text-sm text-black/70 pb-1">{h.services}</p></details>}
+        {h.services !== 'Not available' && <More className="pl-6" triggerClassName="text-sm text-teal-700 underline" label={hi ? 'सुविधाएँ और सेवाएँ (निर्देशिका से)' : 'Facilities and services (from the directory)'}>
+          <p className="text-sm text-black/70 pb-1">{h.services}</p></More>}
         <div className="pl-6 flex gap-2">
           <a className="btn-ghost min-h-11 px-4 flex-1" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/directions?to=${h.lat},${h.lon}`}><Icon name="pin" />{hi ? 'रास्ता' : 'Directions'}</a>
           {h.phone !== 'Not available' && <a className="btn-ghost min-h-11 px-4 flex-1" href={`tel:${h.phone}`}><Icon name="phone" />{hi ? 'कॉल' : 'Call'}</a>}
@@ -90,15 +94,13 @@ export default function Discover() {
       <p className="text-black/65 mt-1">{hi ? 'सरकारी राष्ट्रीय अस्पताल निर्देशिका से असली अस्पताल। जो जानकारी नहीं है, वह "उपलब्ध नहीं" लिखी है।' : 'Real hospitals from the government\u2019s National Hospital Directory. Anything it does not state shows as "Not available".'}</p>
     </header>
     <div className="space-y-3">
-      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" role="group" aria-label={t('city')}>{[['', t('all')] as [string, string], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])].map(([id, name]) =>
-        <button key={id || 'all'} onClick={() => setCity(id)} aria-pressed={city === id}
-          className={`shrink-0 rounded-full px-4 min-h-11 font-semibold border ${city === id ? 'bg-teal-900 text-white border-teal-900' : 'bg-white text-teal-900 border-rule'}`}>{name}</button>)}</div>
+      <ToggleGroup type="single" variant="outline" className="w-auto overflow-x-auto -mx-4 px-4 pb-1" aria-label={t('city')} value={city || 'all'} onValueChange={v => v && setCity(v === 'all' ? '' : v)}>{[['all', t('all')] as [string, string], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])].map(([id, name]) =>
+        <ToggleGroupItem key={id} value={id}>{name}</ToggleGroupItem>)}</ToggleGroup>
       <div role="group" aria-label={hi ? 'दूरी' : 'Distance'} className="space-y-1">
         <button className="btn-ghost min-h-11 px-4 w-full mb-2" onClick={locate}><Icon name="pin" />{here ? (hi ? 'मेरी जगह अपडेट करें' : 'Update my location') : (hi ? 'मेरे सबसे पास' : 'Nearest to me')}</button>
         {geoErr && <p className="text-sm text-alarm">{geoErr}</p>}
-        <div className="flex gap-2 flex-wrap">{[['', hi ? 'कोई भी दूरी' : 'Any distance'], ['5', '5 km'], ['10', '10 km'], ['25', '25 km']].map(([v, l]) =>
-          <button key={v || 'any'} onClick={() => setRadius(v)} aria-pressed={radius === v} disabled={!!v && !point}
-            className={`rounded-[10px] px-3 min-h-11 font-semibold border num disabled:opacity-40 ${radius === v ? 'bg-saffron text-teal-950 border-saffron' : 'bg-white text-teal-900 border-rule'}`}>{v ? (hi ? `${l} के अंदर` : `Within ${l}`) : l}</button>)}</div>
+        <ToggleGroup type="single" variant="accent" className="flex-wrap" aria-label={hi ? 'दूरी' : 'Distance'} value={radius || 'any'} onValueChange={v => v && setRadius(v === 'any' ? '' : v)}>{[['any', hi ? 'कोई भी दूरी' : 'Any distance'], ['5', '5 km'], ['10', '10 km'], ['25', '25 km']].map(([v, l]) =>
+          <ToggleGroupItem key={v} value={v} disabled={v !== 'any' && !point} className="num rounded-[10px] px-3">{v !== 'any' ? (hi ? `${l} के अंदर` : `Within ${l}`) : l}</ToggleGroupItem>)}</ToggleGroup>
         <p className="text-sm text-black/60">{point ? (hi ? `दूरी ${fromLabel}, सीधी रेखा में (सड़क से ज़्यादा होगी)।${radius ? ' जिनका सिर्फ़ शहर पता है, वे शामिल नहीं।' : ''}` : `Distance ${fromLabel}, in a straight line (by road it is longer).${radius ? ' Hospitals located only to their city are left out.' : ''}`)
           : (hi ? 'दूरी से छाँटने के लिए शहर चुनें या "मेरे सबसे पास" दबाएँ' : 'To filter by distance, choose a city or tap "Nearest to me"')}</p>
       </div>
@@ -109,8 +111,8 @@ export default function Discover() {
           <input className="field" type="search" maxLength={60} value={service} onChange={e => setService(e.target.value)} placeholder={hi ? 'जैसे ICU, MRI, डायलिसिस, ब्लड बैंक' : 'e.g. ICU, MRI, dialysis, blood bank'} />
           {svc && <span className="block text-sm text-black/60 mt-1">{hi ? 'केवल वे जगहें जिनकी सेवाएँ निर्देशिका में लिखी हैं' : 'Only places whose services are listed in the directory'}</span>}</label>
         <div className="col-span-2"><Select label={t('category')} value={cat} onChange={setCat} options={[['', t('all')], ...(['government', 'private_unstated', 'private_non_nabh', 'private_nabh'] as const).map((c): [string, string] => [c, t(c)])]} /></div>
-        <label className={`col-span-2 flex items-center gap-3 min-h-12 rounded-[10px] px-3 border ${emergency ? 'border-alarm bg-alarm/5 text-alarm font-semibold' : 'border-rule'}`}><input type="checkbox" className="w-6 h-6 accent-alarm" checked={emergency}
-          onChange={e => { e.target.checked ? sp.set('emergency', '1') : sp.delete('emergency'); setSp(sp, { replace: true }) }} />{t('emergencyOnly')}</label>
+        <label className={`col-span-2 flex items-center gap-3 min-h-12 rounded-[10px] px-3 border ${emergency ? 'border-alarm bg-alarm/5 text-alarm font-semibold' : 'border-rule'}`}><Checkbox className="data-checked:border-alarm data-checked:bg-alarm" checked={emergency}
+          onCheckedChange={c => { c === true ? sp.set('emergency', '1') : sp.delete('emergency'); setSp(sp, { replace: true }) }} />{t('emergencyOnly')}</label>
       </div>
     </div>
     {spec && <Link to={`/doctor-guide?specialty=${spec}${city ? '&city=' + city : ''}`} className="flex items-center gap-3 rounded-xl border border-rule bg-white px-4 min-h-14 py-2 hover:bg-teal-50">

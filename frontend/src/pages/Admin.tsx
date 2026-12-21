@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { ErrorBox, Skeleton, useMeta } from '../components/ui'
 import { ConfirmButton } from '@/components/ui/confirm'
 import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
 
 const FIELDS = ['name', 'city', 'district', 'lat', 'lon', 'category', 'facility_type', 'specialties', 'services', 'emergency_24x7', 'nabh', 'phone', 'address', 'source'] as const
 export default function Admin() {
@@ -39,7 +40,7 @@ export default function Admin() {
         <h2 id="status" className="text-xl font-bold text-teal-900">Data status</h2>
         <ul className="card p-0 divide-y divide-rule">{fresh.sources.map((s: any) => <li key={s.name} className="px-4 py-3">
           <div className="flex justify-between gap-3 items-baseline"><b>{s.name}</b>
-            {s.is_placeholder ? <span className="chip bg-saffron text-teal-950">PLACEHOLDER</span> : <span className="chip bg-teal-100 text-ok">Official</span>}</div>
+            {s.is_placeholder ? <Badge className="bg-saffron text-teal-950">PLACEHOLDER</Badge> : <Badge className="bg-teal-100 text-ok">Official</Badge>}</div>
           <p className="text-sm text-black/70">{s.description}</p>
           <p className="text-xs text-black/55 flex flex-wrap gap-x-3"><span className="num">{s.rows} rows</span><span>Loaded {when(s.loaded_at)}</span></p></li>)}
           <li className="px-4 py-3 text-sm grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">

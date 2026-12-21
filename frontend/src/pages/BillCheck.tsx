@@ -4,6 +4,8 @@ import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { inr } from '../lib/format'
 import { BenchmarkBar, ErrorBox, Icon, Loading, Select, SourceLine, useMeta } from '../components/ui'
+import { More } from '@/components/ui/more'
+import { Badge } from '@/components/ui/badge'
 
 type Row = { description: string; qty: number; unit_price: number; amount: number }
 const FLAG: Record<string, [string, string]> = {
@@ -59,7 +61,7 @@ export default function BillCheck() {
     {rows.length > 0 && <section className="space-y-3">
       <h2 className="text-xl font-bold text-teal-900">{hi ? '1. पंक्तियाँ जाँचें और सुधारें' : '1. Check and correct the rows'}</h2>
       {sample && <p className="text-xs bg-sand rounded-lg p-2">{sample.note} {sample.hospital} · {sample.patient}</p>}
-      {raw && <details className="text-xs"><summary className="cursor-pointer text-teal-700">{hi ? 'OCR से पढ़ा गया टेक्स्ट' : 'Text read by OCR'}</summary><pre className="whitespace-pre-wrap bg-white p-2 rounded">{raw}</pre></details>}
+      {raw && <More className="text-xs" triggerClassName="text-teal-700" label={hi ? 'OCR से पढ़ा गया टेक्स्ट' : 'Text read by OCR'}><pre className="whitespace-pre-wrap bg-white p-2 rounded">{raw}</pre></More>}
       <div className="grid grid-cols-3 gap-2">
         <Select label={t('city')} value={ctx.city} onChange={v => setCtx({ ...ctx, city: v })} options={(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])} />
         <Select label={t('category')} value={ctx.category} onChange={v => setCtx({ ...ctx, category: v })} options={(['private_non_nabh', 'private_nabh', 'private_unstated', 'government'] as const).map(c => [c, t(c)])} />
@@ -98,10 +100,10 @@ export default function BillCheck() {
         <p className="text-sm"><span className={`font-semibold ${({ green: 'text-ok', yellow: 'text-high', red: 'text-alarm' } as any)[o.color] || 'text-black/65'}`}>{L(LABEL[o.color])}</span>{o.ratio != null && <span className="num font-bold"> {o.ratio}×</span>}</p>
         {o.benchmark != null && <p className="text-sm text-black/70">{hi ? 'दर' : 'Rate'} <span className="num">{inr(o.unit_price)}</span>, {hi ? 'सरकारी दर' : 'government rate'} <span className="num">{inr(o.benchmark)}</span>{o.match?.is_package && ctx.ward !== 'semi_private' ? (hi ? ' (वार्ड नियम सहित)' : ' (ward rule applied)') : ''}</p>}
         {o.package_component && <p className="text-sm text-black/60">{hi ? 'CGHS में इसकी अलग दर नहीं है; यह आमतौर पर पैकेज दर में शामिल होता है।' : 'CGHS has no separate rate for this; it is usually part of the package rate.'}</p>}
-        {o.flags.length > 0 && <div className="flex flex-wrap gap-1.5 pt-1">{o.flags.map((f: string) => <span key={f} className="chip bg-saffron-100 text-teal-950 text-[0.8rem]">{L(FLAG[f])}</span>)}</div>}
-        {o.match && <details className="text-sm pt-1 group"><summary className="cursor-pointer text-teal-800 font-semibold min-h-8 inline-flex items-center">{hi ? 'स्रोत और मिलान' : 'Source and match'}</summary>
+        {o.flags.length > 0 && <div className="flex flex-wrap gap-1.5 pt-1">{o.flags.map((f: string) => <Badge key={f} className="bg-saffron-100 text-teal-950 text-[0.8rem]">{L(FLAG[f])}</Badge>)}</div>}
+        {o.match && <More className="text-sm pt-1 group" triggerClassName="text-teal-800 font-semibold" label={hi ? 'स्रोत और मिलान' : 'Source and match'}>
           <p className="text-black/65 mt-1">CGHS: “{o.match.cghs_name}”, {hi ? 'मिलान' : 'match'} {o.match_score}%</p>
-          <SourceLine source={o.match.source} date={o.match.date} confidence={o.match.confidence} /></details>}
+          <SourceLine source={o.match.source} date={o.match.date} confidence={o.match.confidence} /></More>}
       </li>)}</ul>
       {res.questions.length > 0 && <div className="card space-y-2">
         <h3 className="font-bold text-teal-900">{hi ? 'अस्पताल से पूछने के लिए विनम्र सवाल' : 'Polite questions to ask the hospital'}</h3>

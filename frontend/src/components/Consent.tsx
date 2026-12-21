@@ -3,6 +3,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
 import { ErrorBox, Select, useMeta } from './ui'
+import { Checkbox } from '@/components/ui/checkbox'
 
 export default function Consent({ onDone }: { onDone?: () => void }) {
   const { lang, p } = useI18n()
@@ -21,7 +22,7 @@ export default function Consent({ onDone }: { onDone?: () => void }) {
       <Select label={hi ? 'आपका शहर (वैकल्पिक)' : 'Home city (optional)'} value={city} onChange={setCity} options={[['', '—'], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])]} />
       <Select label={hi ? 'मरीज़ की आयु (वैकल्पिक)' : 'Patient age (optional)'} value={age} onChange={setAge} options={[['', '—'], ['0-17', '0-17'], ['18-40', '18-40'], ['41-60', '41-60'], ['60+', '60+']]} />
     </div>
-    <label className="flex gap-3 items-start min-h-12"><input type="checkbox" className="w-6 h-6 mt-0.5 accent-teal-800" checked={ok} onChange={e => setOk(e.target.checked)} />
+    <label className="flex gap-3 items-start min-h-12"><Checkbox className="mt-0.5" checked={ok} onCheckedChange={c => setOk(c === true)} />
       <span>{hi ? 'मैं सहमत हूँ कि BillSach ऊपर बताए अनुसार मेरी स्वास्थ्य योजना सहेजे।' : 'I agree that BillSach may save my health plan as described above.'}</span></label>
     {err && <ErrorBox error={err} />}
     <button className="btn-primary w-full" disabled={!ok} onClick={save}>{hi ? 'सहमति दें और आगे बढ़ें' : 'Give consent and continue'}</button>

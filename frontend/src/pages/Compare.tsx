@@ -7,6 +7,7 @@ import { ErrorBox, Icon, Indicative, SEG, Skeleton, useMeta } from '../component
 import EstimateLines from '../components/EstimateLines'
 import HospitalMap from '../components/HospitalMap'
 import { loadInputs, saveDraft } from '../lib/state'
+import { More } from '@/components/ui/more'
 
 export default function Compare() {
   const { t, p, lang } = useI18n()
@@ -106,7 +107,7 @@ export default function Compare() {
         <div className="p-4 pt-2 space-y-3 flex-1 flex flex-col">
           <p className="text-xs text-black/60">{p(r.trip, 'explain')}</p>
           <ul className="text-sm list-disc pl-5">{r.reasons.map((x: any, j: number) => <li key={j}>{x[lang]}</li>)}</ul>
-          <details><summary className="text-teal-700 underline cursor-pointer text-sm min-h-11 flex items-center">{hi ? 'खर्च का पूरा ब्योरा और स्रोत' : 'Full cost breakdown and sources'}</summary><EstimateLines est={est} /></details>
+          <More triggerClassName="text-teal-700 underline text-sm" label={hi ? 'खर्च का पूरा ब्योरा और स्रोत' : 'Full cost breakdown and sources'}><EstimateLines est={est} /></More>
           <button className="btn-primary w-full mt-auto" onClick={() => save(r)}><Icon name="cal" />{t('savePlan')}</button>
         </div>
       </article>
