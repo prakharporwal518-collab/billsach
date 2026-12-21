@@ -7,7 +7,7 @@ from app.services.masking import mask
 def test_emergency(t):
     assert check(t)["emergency"]
 
-@pytest.mark.parametrize("t", ["I want to kill myself", "मैं आत्महत्या करना चाहता हूँ", "mujhe marna chahta hoon", "jeena nahi chahti"])
+@pytest.mark.parametrize("t", ["I want to kill myself", "I feel like ending my life", "I don't want to live anymore", "thinking of hurting myself", "मैं आत्महत्या करना चाहता हूँ", "mujhe marna chahta hoon", "jeena nahi chahti"])
 def test_self_harm(t):
     r = check(t)
     assert r["self_harm"] and "14416" in r["numbers"]

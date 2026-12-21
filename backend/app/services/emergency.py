@@ -16,7 +16,8 @@ EMERGENCY = [
     r"behosh", r"bahut khoon", r"khoon beh", r"lakwa", r"daura pad", r"zeher", r"jahar", r"saanp ne kaat", r"jal gaya", r"jal gayi", r"ghabrahat.*seen",
 ]
 SELF_HARM = [
-    r"suicid", r"kill (my|him|her)self", r"end (my|this) life", r"want to die", r"self[- ]?harm", r"cut (my|myself)", r"no reason to live",
+    r"suicid", r"kill(ing)? (my|him|her)self", r"end(ing)? (my|this)( own)? life", r"end(ing)? it all", r"take my (own )?life", r"want to die",
+    r"(don'?t|do not) want to live", r"better off dead", r"self[- ]?harm", r"hurt(ing)? myself", r"cut (my|myself)", r"no reason to live",
     r"आत्महत्या", r"खुदकुशी", r"ख़ुदकुशी", r"मरना चाहत", r"मर जाना चाहत", r"जीना नहीं चाहत", r"जान दे दूं", r"जान दे दूँ", r"खुद को (नुकसान|चोट)",
     r"khudkushi", r"aatmahatya", r"atmahatya", r"marna chaht", r"mar jana chaht", r"jeena nahi chaht", r"jaan de du",
 ]
