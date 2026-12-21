@@ -6,7 +6,7 @@ import { useI18n } from '../lib/i18n'
 import { inr } from '../lib/format'
 import { loadDraft, saveDraft } from '../lib/state'
 import Consent from '../components/Consent'
-import { ErrorBox, Icon, Indicative, Skeleton } from '../components/ui'
+import { ErrorBox, Icon, Indicative, Skeleton, PageHero } from '../components/ui'
 import { ConfirmButton } from '@/components/ui/confirm'
 import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -36,10 +36,7 @@ export default function Planner() {
     try { const p = await api('/api/plans', { body: { ...draft, lang } }); saveDraft(null); sp.delete('new'); setSp(sp); setOpen(p.id); load(); toast.success(hi ? 'योजना सहेजी गई' : 'Plan saved', { description: p.title }) } catch (e) { setErr(e) }
   }
   if (!ready) return <Skeleton />
-  const head = <header>
-    <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{hi ? 'मेरी योजनाएँ' : 'My plans'}</h1>
-    <p className="text-black/65 mt-1">{hi ? 'बजट, खर्च, चेकलिस्ट और अपॉइंटमेंट एक जगह।' : 'Budget, expenses, checklist and appointments in one place.'}</p>
-  </header>
+  const head = <PageHero icon="cal" title={<>{hi ? 'मेरी योजनाएँ' : 'My plans'}</>} sub={<>{hi ? 'बजट, खर्च, चेकलिस्ट और अपॉइंटमेंट एक जगह।' : 'Budget, expenses, checklist and appointments in one place.'}</>} />
   if (!getToken() || !user) return <div className="space-y-5">
     {head}
     {draft && <div className="card p-0 overflow-hidden"><div className="h-1.5 bg-saffron" /><div className="p-4">

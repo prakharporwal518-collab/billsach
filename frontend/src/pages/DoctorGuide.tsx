@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { inr } from '../lib/format'
-import { ErrorBox, Icon, Select, Skeleton, SourceLine, useAsync, useMeta } from '../components/ui'
+import { ErrorBox, Icon, Select, Skeleton, SourceLine, useAsync, useMeta, PageHero } from '../components/ui'
 import { SPECIALTIES } from './Discover'
 import { Badge } from '@/components/ui/badge'
 
@@ -25,10 +25,7 @@ export default function DoctorGuide() {
     : ['Ask the doctor for their registration number and state medical council. It is often printed on the prescription or the name board.',
       'Open nmc.org.in, then choose Indian Medical Register under Information Desk.', 'Search by name or registration number. Check that the name, council and degree match.']
   return <div className="space-y-6">
-    <header>
-      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{hi ? 'डॉक्टर से मिलने की तैयारी' : 'Doctor visit guide'}</h1>
-      <p className="text-black/65 mt-1">{hi ? 'किस तरह के डॉक्टर को दिखाएँ, उन्हें कैसे जाँचें, और सरकारी फ़ीस कितनी है।' : 'Which kind of doctor to see, how to check them, and what the government fee is.'}</p>
-    </header>
+    <PageHero icon="shield" title={<>{hi ? 'डॉक्टर से मिलने की तैयारी' : 'Doctor visit guide'}</>} sub={<>{hi ? 'किस तरह के डॉक्टर को दिखाएँ, उन्हें कैसे जाँचें, और सरकारी फ़ीस कितनी है।' : 'Which kind of doctor to see, how to check them, and what the government fee is.'}</>} />
     <div className="card grid grid-cols-2 gap-3">
       <div className="col-span-2"><Select label={t('specialty')} value={spec} onChange={v => set('specialty', v)} options={Object.entries(SPECIALTIES).map(([k, v]): [string, string] => [k, v[hi ? 1 : 0]])} /></div>
       <div className="col-span-2"><Select label={t('city')} value={city} onChange={v => set('city', v)} options={(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])} /></div>

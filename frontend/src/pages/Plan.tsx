@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { inr, range } from '../lib/format'
-import { ErrorBox, Icon, Indicative, Legend, Select, Skeleton, SourceLine, StackedBar, useMeta } from '../components/ui'
+import { ErrorBox, Icon, Indicative, Legend, Select, Skeleton, SourceLine, StackedBar, useMeta, PageHero } from '../components/ui'
 import HospitalMap from '../components/HospitalMap'
 import InputsPanel from '../components/InputsPanel'
 import { loadInputs, saveInputs, type Inputs } from '../lib/state'
@@ -59,10 +59,9 @@ export default function Plan() {
   if (!meta) return <Skeleton />
   const yRows = yatra ? [...yatra.results].sort((a: any, b: any) => (a.trip.total.typical ?? 9e12) - (b.trip.total.typical ?? 9e12)) : []
   return <div className="space-y-6">
-    <header>
-      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{t('planTreatment')}</h1>
-      <p className="text-black/65 mt-1">{t('planTreatmentSub')}</p>
-    </header>
+    <PageHero icon="route" title={<>{t('planTreatment')}</>} sub={<>{t('planTreatmentSub')}</>} />
+    <div className="grid gap-6 lg:grid-cols-[23rem_1fr] lg:gap-8 lg:items-start">
+    <aside className="space-y-4 lg:sticky lg:top-24">
     <div className="card grid gap-3">
       <Select label={t('treatment')} value={treatment} onChange={v => set('treatment', v)}
         options={[['', hi ? 'इलाज चुनें' : 'Choose treatment'], ...meta.treatments.map((x: any): [string, string] => [x.id, p(x, 'name')])]} />
@@ -77,11 +76,13 @@ export default function Plan() {
             placeholder={hi ? 'जैसे 200000' : 'e.g. 200000'} /></span>
         <span className="block text-sm text-black/60 mt-1">{budget > 0 ? (hi ? `सिर्फ़ वे अस्पताल जिनका सामान्य अनुमान ${inr(budget)} या कम है` : `Only hospitals whose typical estimate is ${inr(budget)} or less`) : (hi ? 'खाली छोड़ें तो सभी दिखेंगे' : 'Leave empty to see all')}</span></label>
     </div>
+    {ready && rank && <InputsPanel value={inputs} onChange={setInputs} />}
+    </aside>
+    <div className="space-y-6 min-w-0">
     {!ready && <p className="text-black/65 border-l-4 border-saffron pl-3">{hi ? 'इलाज और अपना शहर चुनें। फिर हम हर अस्पताल श्रेणी का अनुमान और आने-जाने, ठहरने, खाने का खर्च जोड़कर दिखाएँगे।' : 'Choose a treatment and your home city. We then add the category estimate to travel, stay and food for each hospital.'}</p>}
     {err && <ErrorBox error={err} onRetry={load} />}
     {ready && loading && !rank && <Skeleton rows={4} />}
     {ready && rank && <>
-      <InputsPanel value={inputs} onChange={setInputs} />
       <section className="space-y-3" aria-labelledby="ranked">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -155,5 +156,7 @@ export default function Plan() {
         <p className="text-xs text-black/55">{hi ? 'यात्रा, ठहरना, खाना और कमाई का नुकसान: हमारी मान्यताएँ, ऊपर बदल सकते हैं।' : 'Travel, stay, food and lost wages: our assumptions, which you can change above.'}</p>
       </section>}
     </>}
+    </div>
+    </div>
   </div>
 }

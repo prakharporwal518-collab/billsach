@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { EmergencyBar, ErrorBox, Icon, Loading, Select, useMeta } from '../components/ui'
+import { EmergencyBar, ErrorBox, Icon, Loading, Select, useMeta, PageHero } from '../components/ui'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 const DEMO = 'पिताजी के घुटने में कई महीनों से दर्द है'
@@ -29,10 +29,7 @@ export default function Assistant() {
     setVoiceErr(''); setListening(true); r.start()
   }
   return <div className="space-y-6">
-    <header>
-      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{t('askAssistant')}</h1>
-      <p className="text-black/65 mt-1">{t('askAssistantSub')}</p>
-    </header>
+    <PageHero icon="chat" title={<>{t('askAssistant')}</>} sub={<>{t('askAssistantSub')}</>} />
     <form className="card p-0 overflow-hidden" onSubmit={e => { e.preventDefault(); if (text.trim()) ask({ text: text }) }}>
       <label className="sr-only" htmlFor="sym">{hi ? 'क्या परेशानी है?' : 'What is the problem?'}</label>
       <textarea id="sym" className="w-full min-h-32 px-4 pt-4 pb-2 text-lg bg-white resize-none focus:outline-2 focus:outline-teal-700 focus:-outline-offset-2 placeholder:text-black/40" maxLength={1000} value={text}

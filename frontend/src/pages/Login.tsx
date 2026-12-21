@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
-import { ErrorBox, Icon } from '../components/ui'
+import { ErrorBox, Icon, PageHero } from '../components/ui'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export default function Login({ admin }: { admin?: boolean }) {
@@ -26,10 +26,7 @@ export default function Login({ admin }: { admin?: boolean }) {
   const points = hi ? ['बिल जाँच और खर्च तुलना बिना लॉगिन के चलती है', 'बिल की तस्वीर कभी सहेजी नहीं जाती', 'कभी भी अपना सारा डेटा हमेशा के लिए मिटा सकते हैं']
     : ['Bill Check and cost comparison work without login', 'Bill images are never stored', 'You can permanently delete all your data at any time']
   return <div className="space-y-5 max-w-md mx-auto">
-    <header>
-      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{admin ? 'Admin login' : mode === 'login' ? t('login') : t('register')}</h1>
-      <p className="text-black/65 mt-1">{admin ? 'For the person who maintains BillSach data.' : hi ? 'खाता केवल योजना, बजट और रिमाइंडर सहेजने के लिए चाहिए।' : 'You need an account only to save plans, budgets and reminders.'}</p>
-    </header>
+    <PageHero icon="user" title={<>{admin ? 'Admin login' : mode === 'login' ? t('login') : t('register')}</>} sub={<>{admin ? 'For the person who maintains BillSach data.' : hi ? 'खाता केवल योजना, बजट और रिमाइंडर सहेजने के लिए चाहिए।' : 'You need an account only to save plans, budgets and reminders.'}</>} />
     <form className="card p-0 overflow-hidden" onSubmit={submit}>
       <div className={`h-1.5 ${admin ? 'bg-teal-900' : 'bg-saffron'}`} />
       <div className="p-4 space-y-4">

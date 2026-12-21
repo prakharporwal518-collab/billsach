@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { EmergencyBar, Empty, ErrorBox, Icon, Select, Skeleton, useAsync, useMeta } from '../components/ui'
+import { EmergencyBar, Empty, ErrorBox, Icon, Select, Skeleton, useAsync, useMeta, PageHero } from '../components/ui'
 import HospitalMap, { CAT_COLOR } from '../components/HospitalMap'
 import { More } from '@/components/ui/more'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -89,12 +89,10 @@ export default function Discover() {
     <button className="btn-ghost mt-3" onClick={clear}>{hi ? 'फ़िल्टर हटाएँ' : 'Clear filters'}</button></Empty>
   return <div className="space-y-5">
     {emergency && <EmergencyBar />}
-    <header>
-      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{emergency ? (hi ? '24x7 इमरजेंसी वाले अस्पताल' : 'Hospitals with 24x7 emergency') : t('findHospital')}</h1>
-      <p className="text-black/65 mt-1">{hi ? 'सरकारी राष्ट्रीय अस्पताल निर्देशिका से असली अस्पताल। जो जानकारी नहीं है, वह "उपलब्ध नहीं" लिखी है।' : 'Real hospitals from the government\u2019s National Hospital Directory. Anything it does not state shows as "Not available".'}</p>
-    </header>
-    <div className="space-y-3">
-      <ToggleGroup type="single" variant="outline" className="w-auto overflow-x-auto -mx-4 px-4 pb-1" aria-label={t('city')} value={city || 'all'} onValueChange={v => v && setCity(v === 'all' ? '' : v)}>{[['all', t('all')] as [string, string], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])].map(([id, name]) =>
+    <PageHero icon="hospital" tone={emergency ? 'alarm' : 'teal'} title={<>{emergency ? (hi ? '24x7 इमरजेंसी वाले अस्पताल' : 'Hospitals with 24x7 emergency') : t('findHospital')}</>} sub={<>{hi ? 'सरकारी राष्ट्रीय अस्पताल निर्देशिका से असली अस्पताल। जो जानकारी नहीं है, वह "उपलब्ध नहीं" लिखी है।' : 'Real hospitals from the government\u2019s National Hospital Directory. Anything it does not state shows as "Not available".'}</>} />
+    <div className="grid gap-5 lg:grid-cols-[23rem_1fr] lg:gap-8 lg:items-start">
+    <aside className="space-y-3 lg:sticky lg:top-24">
+      <ToggleGroup type="single" variant="outline" className="w-auto overflow-x-auto -mx-4 px-4 pb-1 lg:flex-wrap lg:overflow-visible lg:mx-0 lg:px-0" aria-label={t('city')} value={city || 'all'} onValueChange={v => v && setCity(v === 'all' ? '' : v)}>{[['all', t('all')] as [string, string], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])].map(([id, name]) =>
         <ToggleGroupItem key={id} value={id}>{name}</ToggleGroupItem>)}</ToggleGroup>
       <div role="group" aria-label={hi ? 'दूरी' : 'Distance'} className="space-y-1">
         <button className="btn-ghost min-h-11 px-4 w-full mb-2" onClick={locate}><Icon name="pin" />{here ? (hi ? 'मेरी जगह अपडेट करें' : 'Update my location') : (hi ? 'मेरे सबसे पास' : 'Nearest to me')}</button>
@@ -114,7 +112,8 @@ export default function Discover() {
         <label className={`col-span-2 flex items-center gap-3 min-h-12 rounded-[10px] px-3 border ${emergency ? 'border-alarm bg-alarm/5 text-alarm font-semibold' : 'border-rule'}`}><Checkbox className="data-checked:border-alarm data-checked:bg-alarm" checked={emergency}
           onCheckedChange={c => { c === true ? sp.set('emergency', '1') : sp.delete('emergency'); setSp(sp, { replace: true }) }} />{t('emergencyOnly')}</label>
       </div>
-    </div>
+    </aside>
+    <div className="space-y-5 min-w-0">
     {spec && <Link to={`/doctor-guide?specialty=${spec}${city ? '&city=' + city : ''}`} className="flex items-center gap-3 rounded-xl border border-rule bg-white px-4 min-h-14 py-2 hover:bg-teal-50">
       <Icon name="shield" className="w-5 h-5 text-teal-700 shrink-0" /><span className="flex-1"><b className="text-teal-900">{hi ? 'डॉक्टर से मिलने की तैयारी' : 'Doctor visit guide'}</b>
         <span className="block text-sm text-black/60">{hi ? 'किस डिग्री वाले डॉक्टर, सरकारी फ़ीस, क्या ले जाएँ' : 'Which degrees to look for, government fee, what to bring'}</span></span><Icon name="chev" className="w-5 h-5 text-teal-700" /></Link>}
@@ -132,5 +131,7 @@ export default function Discover() {
       {fb.loading && <Skeleton />}
       {fb.data && fb.data.length > 0 && list(fb.data)}
       {fb.data && fb.data.length === 0 && emptyHelp}</>}
+    </div>
+    </div>
   </div>
 }

@@ -13,7 +13,7 @@ export default function Layout() {
   if (loc.pathname.startsWith('/admin')) return <AdminShell />
   const nav: [string, string, string][] = [['/', 'home', 'home'], ['/bill', 'bill', 'checkBill'], ['/plan', 'route', 'planTreatment'], ['/planner', 'cal', 'plans']]
   const top: [string, string][] = [['/bill', 'checkBill'], ['/plan', 'planTreatment'], ['/discover', 'findHospital'], ['/planner', 'plans']]
-  const wide = loc.pathname === '/' ? 'max-w-6xl' : 'max-w-3xl'
+  const wide = ['/', '/plan', '/compare', '/discover', '/bill'].includes(loc.pathname) ? 'max-w-6xl' : 'max-w-3xl'
   return <div className="min-h-dvh flex flex-col pb-20 lg:pb-0">
     {meta?.placeholder && <div className="bg-saffron text-white text-sm font-semibold px-4 py-2 text-center" role="status">{meta.sources.some((x: any) => x.name === 'cghs_rates' && x.is_placeholder) ? t('placeholder') : t('placeholderHosp')}</div>}
     <header className="bg-teal-900 text-white sticky top-0 z-[1000]">
