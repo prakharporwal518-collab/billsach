@@ -58,7 +58,7 @@ const step = (n, m) => console.log(`  ✓ ${n}. ${m}`)
     const [dl] = await Promise.all([pg.waitForEvent('download'), pg.getByRole('button', { name: /\.ics/ }).click()])
     await expect(dl.suggestedFilename().endsWith('.ics'), 'ics download'); await shot('06-planner'); step(9, 'Plan saved with consent, budget, reminder and .ics')
 
-    await pg.goto(BASE + '/account'); await pg.getByRole('button', { name: 'मेरा डेटा और खाता मिटाएँ' }).click(); await pg.waitForURL(BASE + '/')
+    await pg.goto(BASE + '/account'); await pg.getByRole('button', { name: 'मेरा डेटा और खाता मिटाएँ' }).click(); await pg.getByRole('dialog').getByRole('button', { name: 'हाँ, हमेशा के लिए मिटाएँ' }).click(); await pg.waitForURL(BASE + '/')
     step(10, 'Real data deletion works')
     if (errors.length) throw new Error('Page errors: ' + errors.join(' | '))
     console.log('DEMO FLOW PASSED')

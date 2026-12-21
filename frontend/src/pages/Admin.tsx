@@ -3,20 +3,22 @@ import { Navigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { ErrorBox, Skeleton, useMeta } from '../components/ui'
+import { ConfirmButton } from '@/components/ui/confirm'
+import { toast } from 'sonner'
 
 const FIELDS = ['name', 'city', 'district', 'lat', 'lon', 'category', 'facility_type', 'specialties', 'services', 'emergency_24x7', 'nabh', 'phone', 'address', 'source'] as const
 export default function Admin() {
   const { user, ready } = useAuth()
   const { reload: reloadMeta } = useMeta()
   const [fresh, setFresh] = useState<any>(null), [hs, setHs] = useState<any[]>([]), [ass, setAss] = useState(''), [edit, setEdit] = useState<any>(null), [llm, setLlm] = useState<any>(null)
-  const [err, setErr] = useState<any>(null), [msg, setMsg] = useState(''), [q, setQ] = useState(''), [testing, setTesting] = useState(false)
+  const [err, setErr] = useState<any>(null), [q, setQ] = useState(''), [testing, setTesting] = useState(false)
   const load = () => Promise.all([api('/api/admin/freshness'), api('/api/admin/hospitals'), api('/api/admin/assumptions')])
     .then(([f, h, a]) => { setFresh(f); setHs(h); setAss(JSON.stringify(a.value, null, 2)) }).catch(setErr)
   useEffect(() => { if (user?.role === 'admin') load() }, [user])
   if (!ready) return <Skeleton />
   if (!user) return <Navigate to="/admin/login" />
   if (user.role !== 'admin') return <ErrorBox error="Admin only" />
-  const ok = (m: string) => { setMsg(m); setErr(null); setTimeout(() => setMsg(''), 3000); load(); reloadMeta() }
+  const ok = (m: string) => { toast.success(m); setErr(null); load(); reloadMeta() }
   const saveAss = async () => { try { await api('/api/admin/assumptions', { method: 'PUT', body: JSON.parse(ass) }); ok('Assumptions saved') } catch (e: any) { setErr(e instanceof SyntaxError ? 'Invalid JSON: ' + e.message : e) } }
   const saveH = async () => {
     try { const { id, ...b } = edit; await api(`/api/admin/hospitals/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...b, lat: Number(b.lat), lon: Number(b.lon) } }); setEdit(null); ok('Hospital saved') } catch (e) { setErr(e) }
@@ -31,7 +33,6 @@ export default function Admin() {
       <h1 className="text-[2rem] leading-tight font-bold text-teal-900">Admin</h1>
       <p className="text-black/65 mt-1">Data status, Gemini, assumptions and the hospital list. Enter only verified information.</p>
     </header>
-    {msg && <p className="rounded-xl border border-ok/40 bg-teal-50 text-ok font-semibold px-4 py-3" role="status">{msg}</p>}
     {err && <ErrorBox error={err} />}
     {!fresh ? <Skeleton /> : <div className="grid gap-6 md:grid-cols-2 md:items-start">
       <section className="space-y-3" aria-labelledby="status">
@@ -46,7 +47,9 @@ export default function Admin() {
             <span className="text-black/60">Last hospital edit</span><span>{when(fresh.hospital_last_edit)}</span>
             <span className="text-black/60">Users</span><span className="num">{fresh.counts.users}</span></li>
         </ul>
-        <button className="btn-ghost w-full" onClick={() => confirm('Re-import data files? Manual hospital edits will be replaced.') && api('/api/admin/reload', { method: 'POST' }).then(() => ok('Data reloaded')).catch(setErr)}>Reload data files</button>
+        <ConfirmButton className="btn-ghost w-full" danger={false} cancelLabel="Cancel" confirmLabel="Reload data files"
+          title="Re-import data files?" body="Hospitals and rates are read again from data/processed. Manual hospital edits will be replaced."
+          onConfirm={() => api('/api/admin/reload', { method: 'POST' }).then(() => ok('Data reloaded')).catch(setErr)}>Reload data files</ConfirmButton>
       </section>
       <section className="card space-y-3" aria-labelledby="gemini">
         <div className="flex items-center gap-2">{dot(!L.enabled ? 'bg-black/30' : L.last_error ? 'bg-high' : 'bg-ok')}<h2 id="gemini" className="text-lg font-bold text-teal-900">Gemini</h2></div>
@@ -85,7 +88,9 @@ export default function Admin() {
       <ul className="card p-0 divide-y divide-rule">{shown.map(h => <li key={h.id} className="flex justify-between gap-2 items-center pl-4 pr-2 py-2 text-sm">
         <span className="min-w-0"><b className="block leading-snug">{h.name}</b><span className="text-black/60 flex flex-wrap gap-x-3"><span>{h.category}</span><span>{h.city}</span><span>Updated <span className="num">{h.updated_at?.slice(0, 10)}</span></span></span></span>
         <span className="flex shrink-0"><button className="min-h-11 px-3 font-semibold text-teal-800 underline" onClick={() => { setEdit(h); document.getElementById('hosp')?.scrollIntoView() }}>Edit</button>
-          <button className="min-h-11 px-3 font-semibold text-alarm underline" onClick={() => confirm('Delete ' + h.name + '?') && api(`/api/admin/hospitals/${h.id}`, { method: 'DELETE' }).then(() => ok('Deleted')).catch(setErr)}>Delete</button></span></li>)}</ul>
+          <ConfirmButton className="min-h-11 px-3 font-semibold text-alarm underline" label={'Delete ' + h.name} cancelLabel="Cancel" confirmLabel="Delete hospital"
+            title={'Delete ' + h.name + '?'} body="It disappears from search, ranking and maps until the data files are reloaded."
+            onConfirm={() => api(`/api/admin/hospitals/${h.id}`, { method: 'DELETE' }).then(() => ok('Hospital deleted')).catch(setErr)}>Delete</ConfirmButton></span></li>)}</ul>
     </section>
   </div>
 }
