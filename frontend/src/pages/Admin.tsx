@@ -9,7 +9,7 @@ export default function Admin() {
   const { user, ready } = useAuth()
   const { reload: reloadMeta } = useMeta()
   const [fresh, setFresh] = useState<any>(null), [hs, setHs] = useState<any[]>([]), [ass, setAss] = useState(''), [edit, setEdit] = useState<any>(null), [llm, setLlm] = useState<any>(null)
-  const [err, setErr] = useState<any>(null), [msg, setMsg] = useState('')
+  const [err, setErr] = useState<any>(null), [msg, setMsg] = useState(''), [q, setQ] = useState(''), [testing, setTesting] = useState(false)
   const load = () => Promise.all([api('/api/admin/freshness'), api('/api/admin/hospitals'), api('/api/admin/assumptions')])
     .then(([f, h, a]) => { setFresh(f); setHs(h); setAss(JSON.stringify(a.value, null, 2)) }).catch(setErr)
   useEffect(() => { if (user?.role === 'admin') load() }, [user])
@@ -21,41 +21,70 @@ export default function Admin() {
   const saveH = async () => {
     try { const { id, ...b } = edit; await api(`/api/admin/hospitals/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...b, lat: Number(b.lat), lon: Number(b.lon) } }); setEdit(null); ok('Hospital saved') } catch (e) { setErr(e) }
   }
-  return <div className="space-y-5">
-    <h1 className="text-2xl font-bold text-teal-900">Admin</h1>
-    {msg && <p className="card bg-teal-50" role="status">{msg}</p>}
+  const when = (x?: string) => x ? new Date(x).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—'
+  const shown = q ? hs.filter(h => (h.name + ' ' + h.city + ' ' + h.category).toLowerCase().includes(q.toLowerCase())) : hs
+  const testLlm = async () => { setTesting(true); try { setLlm(await api('/api/admin/llm-test', { body: {} })) } catch (e) { setErr(e) } finally { setTesting(false) } }
+  const L = fresh?.llm
+  const dot = (c: string) => <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${c}`} aria-hidden />
+  return <div className="space-y-6">
+    <header>
+      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">Admin</h1>
+      <p className="text-black/65 mt-1">Data status, Gemini, assumptions and the hospital list. Enter only verified information.</p>
+    </header>
+    {msg && <p className="rounded-xl border border-ok/40 bg-teal-50 text-ok font-semibold px-4 py-3" role="status">{msg}</p>}
     {err && <ErrorBox error={err} />}
-    {!fresh ? <Skeleton /> : <section className="card space-y-2 text-sm">
-      <h2 className="font-bold text-lg text-teal-900">Data freshness</h2>
-      {fresh.sources.map((s: any) => <p key={s.name}><b>{s.name}</b>: {s.rows} rows · loaded {new Date(s.loaded_at).toLocaleString('en-IN')} · {s.is_placeholder ? <span className="chip bg-saffron text-white">PLACEHOLDER</span> : <span className="chip bg-teal-100">official</span>}<br /><span className="text-black/60">{s.description}</span></p>)}
-      <p>Assumptions v{fresh.assumptions.version} · updated {new Date(fresh.assumptions.updated_at).toLocaleString('en-IN')} by {fresh.assumptions.updated_by}</p>
-      <p><b>Gemini</b>: {fresh.llm.enabled ? <>key set · model {fresh.llm.model} · last call: {fresh.llm.last_engine ?? 'none yet'}{fresh.llm.last_error && <span className="text-red-700"> · {fresh.llm.last_error}</span>}</> : 'no key set — app uses templates (works fully)'}
-        {fresh.llm.enabled && <button className="btn-ghost ml-2" onClick={async () => { const r = await api('/api/admin/llm-test', { body: {} }); setLlm(r) }}>Test Gemini</button>}
-        {llm && <span className={llm.engine === 'gemini' ? 'block text-teal-900' : 'block text-red-700'}>{llm.engine === 'gemini' ? `Gemini (${llm.model_used}) answered: ` + llm.text : 'Gemini failed: ' + (llm.last_error || llm.engine)}</span>}</p>
-      <p>Last hospital edit: {fresh.hospital_last_edit ? new Date(fresh.hospital_last_edit).toLocaleString('en-IN') : '—'} · Users: {fresh.counts.users}</p>
-      <button className="btn-ghost" onClick={() => confirm('Re-import data files? Manual hospital edits will be replaced.') && api('/api/admin/reload', { method: 'POST' }).then(() => ok('Data reloaded')).catch(setErr)}>Reload data files</button>
-    </section>}
-    <section className="card space-y-2">
-      <h2 className="font-bold text-lg text-teal-900">Assumptions (values only; keys are fixed)</h2>
-      <textarea className="field font-mono text-xs min-h-80 py-2" value={ass} onChange={e => setAss(e.target.value)} spellCheck={false} aria-label="Assumptions JSON" />
-      <button className="btn-primary" onClick={saveAss}>Save assumptions</button>
+    {!fresh ? <Skeleton /> : <>
+      <section className="space-y-3" aria-labelledby="status">
+        <h2 id="status" className="text-xl font-bold text-teal-900">Data status</h2>
+        <ul className="card p-0 divide-y divide-rule">{fresh.sources.map((s: any) => <li key={s.name} className="px-4 py-3">
+          <div className="flex justify-between gap-3 items-baseline"><b>{s.name}</b>
+            {s.is_placeholder ? <span className="chip bg-saffron text-teal-950">PLACEHOLDER</span> : <span className="chip bg-teal-100 text-ok">Official</span>}</div>
+          <p className="text-sm text-black/70">{s.description}</p>
+          <p className="text-xs text-black/55 flex flex-wrap gap-x-3"><span className="num">{s.rows} rows</span><span>Loaded {when(s.loaded_at)}</span></p></li>)}
+          <li className="px-4 py-3 text-sm grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <span className="text-black/60">Assumptions</span><span>v<span className="num">{fresh.assumptions.version}</span>, updated {when(fresh.assumptions.updated_at)} by {fresh.assumptions.updated_by}</span>
+            <span className="text-black/60">Last hospital edit</span><span>{when(fresh.hospital_last_edit)}</span>
+            <span className="text-black/60">Users</span><span className="num">{fresh.counts.users}</span></li>
+        </ul>
+        <button className="btn-ghost w-full" onClick={() => confirm('Re-import data files? Manual hospital edits will be replaced.') && api('/api/admin/reload', { method: 'POST' }).then(() => ok('Data reloaded')).catch(setErr)}>Reload data files</button>
+      </section>
+      <section className="card space-y-3" aria-labelledby="gemini">
+        <div className="flex items-center gap-2">{dot(!L.enabled ? 'bg-black/30' : L.last_error ? 'bg-high' : 'bg-ok')}<h2 id="gemini" className="text-lg font-bold text-teal-900">Gemini</h2></div>
+        {L.enabled ? <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dt className="text-black/60">Key</dt><dd>Set</dd>
+          <dt className="text-black/60">Model</dt><dd>{L.model}{L.fallback_model && <span className="text-black/60">, fallback {L.fallback_model}</span>}</dd>
+          <dt className="text-black/60">Last call</dt><dd>{L.last_engine ?? 'None yet'}</dd>
+          {L.last_error && <><dt className="text-black/60">Last error</dt><dd className="text-alarm break-words">{L.last_error}</dd></>}
+        </dl> : <p className="text-sm">No key set. The app uses its own templates and works fully.</p>}
+        {L.enabled && <button className="btn-primary w-full" disabled={testing} onClick={testLlm}>{testing ? 'Testing…' : 'Test Gemini'}</button>}
+        {llm && <p className={`text-sm rounded-lg px-3 py-2 ${llm.engine === 'gemini' ? 'bg-teal-50 text-teal-900' : 'bg-alarm/5 text-alarm'}`}>
+          {llm.engine === 'gemini' ? <><b>Gemini ({llm.model_used}) answered:</b> {llm.text}</> : <><b>Gemini failed:</b> {llm.last_error || llm.engine}</>}</p>}
+      </section>
+    </>}
+    <section className="space-y-3" aria-labelledby="ass">
+      <div><h2 id="ass" className="text-xl font-bold text-teal-900">Assumptions</h2><p className="muted">Change values only; the keys are fixed. Private ranges use these multipliers.</p></div>
+      <textarea className="field font-mono text-xs min-h-80 py-3 leading-relaxed" value={ass} onChange={e => setAss(e.target.value)} spellCheck={false} aria-label="Assumptions JSON" />
+      <button className="btn-primary w-full" onClick={saveAss}>Save assumptions</button>
     </section>
-    <section className="space-y-2">
-      <div className="flex justify-between items-center"><h2 className="font-bold text-lg text-teal-900">Hospitals ({hs.length})</h2>
-        <button className="btn-ghost" onClick={() => setEdit({ id: 'new-' + Date.now(), name: '', city: 'bhopal', district: 'Bhopal', lat: 23.26, lon: 77.41, category: 'Not available', specialties: '', emergency_24x7: 'Not available', nabh: 'Not available', phone: 'Not available', address: 'Not available', source: '' })}>+ Add</button></div>
-      {edit && <div className="card space-y-2 ring-2 ring-teal-700">
-        <p className="text-xs text-black/60">Enter only verified information and name the source. Unknown = "Not available".</p>
-        {FIELDS.map(f => <label key={f} className="block"><span className="label">{f}</span>
+    <section className="space-y-3" aria-labelledby="hosp">
+      <div className="flex justify-between items-end gap-3"><h2 id="hosp" className="text-xl font-bold text-teal-900">Hospitals <span className="num text-black/55 font-normal">{hs.length}</span></h2>
+        <button className="btn-ghost px-4" onClick={() => setEdit({ id: 'new-' + Date.now(), name: '', city: 'bhopal', district: 'Bhopal', lat: 23.26, lon: 77.41, category: 'Not available', specialties: '', emergency_24x7: 'Not available', nabh: 'Not available', phone: 'Not available', address: 'Not available', source: '' })}>Add hospital</button></div>
+      {edit && <div className="card space-y-3 border-2 border-teal-900">
+        <p className="font-bold text-teal-900">{edit.name || 'New hospital'}</p>
+        <p className="text-sm border-l-4 border-saffron pl-3">Enter only verified information and name the source. Unknown = "Not available".</p>
+        <div className="grid grid-cols-2 gap-3">{FIELDS.map(f => <label key={f} className={`block ${['name', 'specialties', 'address', 'source'].includes(f) ? 'col-span-2' : ''}`}><span className="label">{f}</span>
           {f === 'category' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['government', 'private_unstated', 'private_non_nabh', 'private_nabh', 'Not available'].map(c => <option key={c}>{c}</option>)}</select>
             : f === 'emergency_24x7' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['yes', 'no', 'Not available'].map(c => <option key={c}>{c}</option>)}</select>
               : f === 'city' ? <select className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })}>{['bhopal', 'indore', 'sehore', 'vidisha', 'raisen'].map(c => <option key={c}>{c}</option>)}</select>
-                : <input className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })} />}</label>)}
-        <div className="flex gap-2"><button className="btn-primary flex-1" onClick={saveH}>Save</button><button className="btn-ghost flex-1" onClick={() => setEdit(null)}>Cancel</button></div>
+                : <input className="field" value={edit[f]} onChange={e => setEdit({ ...edit, [f]: e.target.value })} />}</label>)}</div>
+        <div className="flex gap-2"><button className="btn-primary flex-1" onClick={saveH}>Save hospital</button><button className="btn-ghost flex-1" onClick={() => setEdit(null)}>Cancel</button></div>
       </div>}
-      <ul className="space-y-2">{hs.map(h => <li key={h.id} className="card flex justify-between gap-2 items-center text-sm">
-        <span><b>{h.name}</b><br /><span className="text-black/60">{h.category} · {h.city} · updated {h.updated_at?.slice(0, 10)}</span></span>
-        <span className="flex gap-1"><button className="btn-ghost px-3" onClick={() => setEdit(h)}>Edit</button>
-          <button className="btn-ghost px-3 text-red-800" onClick={() => confirm('Delete ' + h.name + '?') && api(`/api/admin/hospitals/${h.id}`, { method: 'DELETE' }).then(() => ok('Deleted')).catch(setErr)}>Del</button></span></li>)}</ul>
+      <input className="field" type="search" placeholder="Search by name, city or category" aria-label="Search hospitals" value={q} onChange={e => setQ(e.target.value)} />
+      {q && <p className="muted num">{shown.length} of {hs.length}</p>}
+      <ul className="card p-0 divide-y divide-rule">{shown.map(h => <li key={h.id} className="flex justify-between gap-2 items-center pl-4 pr-2 py-2 text-sm">
+        <span className="min-w-0"><b className="block leading-snug">{h.name}</b><span className="text-black/60 flex flex-wrap gap-x-3"><span>{h.category}</span><span>{h.city}</span><span>Updated <span className="num">{h.updated_at?.slice(0, 10)}</span></span></span></span>
+        <span className="flex shrink-0"><button className="min-h-11 px-3 font-semibold text-teal-800 underline" onClick={() => { setEdit(h); document.getElementById('hosp')?.scrollIntoView() }}>Edit</button>
+          <button className="min-h-11 px-3 font-semibold text-alarm underline" onClick={() => confirm('Delete ' + h.name + '?') && api(`/api/admin/hospitals/${h.id}`, { method: 'DELETE' }).then(() => ok('Deleted')).catch(setErr)}>Delete</button></span></li>)}</ul>
     </section>
   </div>
 }
