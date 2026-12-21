@@ -4,48 +4,75 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { upcoming } from './Planner'
 import { useI18n } from '../lib/i18n'
-import { Icon } from '../components/ui'
+import { inr } from '../lib/format'
+import { BenchmarkBar, Icon } from '../components/ui'
+
+/** One real line from the synthetic knee bill, checked live against CGHS — the product shown, not described. */
+function Specimen() {
+  const { lang } = useI18n()
+  const hi = lang === 'hi'
+  const [row, setRow] = useState<any>(null)
+  useEffect(() => {
+    api('/api/bill/samples').then(async (ss: any[]) => {
+      const s = ss.find(x => x.rows?.length) ; if (!s) return
+      const r = await api('/api/bill/check', { body: { rows: [s.rows[0]], city: s.city, category: s.category, ward: s.ward, lang } })
+      if (r.rows?.[0]?.ratio != null) setRow(r.rows[0])
+    }).catch(() => {})
+  }, [lang])
+  if (!row) return <div className="receipt h-[13.5rem]" aria-hidden />
+  const tone = { green: 'text-ok', yellow: 'text-high', red: 'text-alarm' }[row.color as string] || 'text-ink'
+  return <figure className="receipt">
+    <figcaption className="text-sm text-black/60">{hi ? 'एक नमूना (काल्पनिक) बिल की पंक्ति, सरकारी दर से जाँची गई' : 'A line from a sample (made-up) bill, checked against the government rate'}</figcaption>
+    <div className="flex justify-between items-baseline gap-3 mt-3">
+      <p className="font-semibold leading-snug">{row.description}</p>
+      <p className="num text-xl font-bold whitespace-nowrap">{inr(row.amount)}</p>
+    </div>
+    <BenchmarkBar ratio={row.ratio} color={row.color} animate />
+    <div className="flex justify-between items-baseline gap-3 text-sm">
+      <p>{hi ? 'सरकारी दर (CGHS)' : 'Government rate (CGHS)'} <span className="num font-semibold">{inr(row.benchmark)}</span></p>
+      <p className={`num font-bold whitespace-nowrap ${tone}`}>{row.ratio}×</p>
+    </div>
+    <p className="text-xs text-black/55 mt-2">{hi ? 'स्रोत' : 'Source'}: {row.match?.source}, {row.match?.date}</p>
+  </figure>
+}
 
 export default function Home() {
   const { t, lang } = useI18n()
+  const hi = lang === 'hi'
   const { user } = useAuth()
   const [soon, setSoon] = useState<any[]>([])
   useEffect(() => { if (user) api('/api/plans').then(ps => setSoon(upcoming(ps, 48))).catch(() => {}) }, [user])
-  return <div className="space-y-5">
+  const more: [string, string, string, string][] = [
+    ['/assistant', 'mic', t('askAssistant'), t('askAssistantSub')],
+    ['/discover', 'hospital', t('findHospital'), hi ? 'नक्शा, विभाग और तुलना' : 'Map, departments and comparison'],
+  ]
+  return <div className="space-y-7">
     {soon.length > 0 && <Link to="/planner" className="card block bg-saffron-100 border-saffron/40" role="status">
-      <p className="font-bold flex items-center gap-2"><Icon name="cal" />{lang === 'hi' ? 'रिमाइंडर' : 'Reminder'}</p>
-      {soon.map(r => <p key={r.id} className="text-sm">{new Date(r.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} — {r.title}</p>)}</Link>}
-    <section className="pt-2">
-      <h1 className="text-[1.75rem] leading-tight font-bold text-teal-900">{t('tagline')}</h1>
-      <p className="mt-2 text-black/70">{lang === 'hi'
-        ? 'भोपाल, इंदौर, सीहोर, विदिशा और रायसेन के मरीज़ों के लिए। सरकारी CGHS दरों से तुलना, साफ़ स्रोत के साथ।'
-        : 'For patients in Bhopal, Indore, Sehore, Vidisha and Raisen. Compared with government CGHS rates, with every source shown.'}</p>
+      <p className="font-bold flex items-center gap-2"><Icon name="cal" />{hi ? 'रिमाइंडर' : 'Reminder'}</p>
+      {soon.map(r => <p key={r.id} className="text-sm">{new Date(r.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}: {r.title}</p>)}</Link>}
+    <section className="pt-1 space-y-3">
+      <h1 className="text-[2.15rem] leading-[1.05] text-teal-900 text-balance">{t('tagline')}</h1>
+      <p className="text-black/70 max-w-[34ch]">{hi
+        ? 'बिल की हर पंक्ति की तुलना सरकारी CGHS दर से, हर संख्या के स्रोत के साथ।'
+        : 'Every line of a hospital bill, compared with the government CGHS rate, with the source of every number.'}</p>
     </section>
+    <Specimen />
     <div className="grid gap-3">
-      <Link to="/bill" className="rounded-2xl bg-teal-800 text-white p-5 flex items-center gap-4 min-h-24 shadow-md active:scale-[.99]">
-        <span className="rounded-xl bg-white/15 p-3"><Icon name="bill" className="w-8 h-8" /></span>
-        <span className="flex-1"><span className="block text-xl font-bold">{t('checkBill')}</span><span className="block text-white/80 text-sm">{t('checkBillSub')}</span></span>
-        <Icon name="chev" />
-      </Link>
-      <Link to="/plan" className="rounded-2xl bg-white border-2 border-teal-800 text-teal-900 p-5 flex items-center gap-4 min-h-24 active:scale-[.99]">
-        <span className="rounded-xl bg-teal-50 p-3"><Icon name="route" className="w-8 h-8" /></span>
-        <span className="flex-1"><span className="block text-xl font-bold">{t('planTreatment')}</span><span className="block text-black/60 text-sm">{t('planTreatmentSub')}</span></span>
-        <Icon name="chev" />
-      </Link>
+      <Link to="/bill" className="btn-accent min-h-16 py-3 text-lg justify-start px-5 leading-tight"><Icon name="bill" className="w-6 h-6" /><span className="flex-1 text-left">{t('checkBill')}<span className="block text-sm font-normal text-teal-950/75">{t('checkBillSub')}</span></span></Link>
+      <Link to="/plan" className="btn-primary min-h-16 py-3 text-lg justify-start px-5 leading-tight"><Icon name="route" className="w-6 h-6" /><span className="flex-1 text-left">{t('planTreatment')}<span className="block text-sm font-normal text-white/75">{t('planTreatmentSub')}</span></span></Link>
     </div>
-    <Link to="/assistant" className="card flex items-center gap-4 border-saffron/40 bg-saffron-100/60">
-      <span className="rounded-full bg-saffron text-white p-3"><Icon name="mic" className="w-7 h-7" /></span>
-      <span className="flex-1"><span className="block font-bold text-lg">{t('askAssistant')}</span><span className="block muted">{t('askAssistantSub')}</span></span>
-      <Icon name="chev" />
-    </Link>
-    <div className="grid grid-cols-2 gap-3">
-      <Link to="/discover" className="card flex flex-col gap-2 min-h-24"><Icon name="hospital" className="w-7 h-7 text-teal-700" /><span className="font-semibold">{t('findHospital')}</span></Link>
-      <Link to="/discover?emergency=1" className="card flex flex-col gap-2 min-h-24 border-red-200"><Icon name="phone" className="w-7 h-7 text-red-700" /><span className="font-semibold">{t('emergency')} · 108 / 112</span></Link>
-    </div>
-    <section className="card bg-teal-50 border-teal-100 text-sm space-y-1">
-      <p className="font-semibold text-teal-900 flex items-center gap-2"><Icon name="shield" className="w-5 h-5" />{lang === 'hi' ? 'हम कैसे काम करते हैं' : 'How we work'}</p>
-      <p>{lang === 'hi' ? 'हर खर्च के साथ स्रोत, तारीख और भरोसा दिखाया जाता है। निजी अस्पताल की रेंज हमारी मान्यता है, किसी अस्पताल का दाम नहीं। हम निदान नहीं करते।'
-        : 'Every cost shows its source, date and confidence. Private ranges are our assumption, never a hospital\u2019s quoted price. We never diagnose.'}</p>
+    <ul className="border-y border-rule divide-y divide-rule">
+      {more.map(([to, icon, title, sub]) => <li key={to}><Link to={to} className="flex items-center gap-4 py-4 min-h-16">
+        <Icon name={icon} className="w-6 h-6 text-teal-700 shrink-0" />
+        <span className="flex-1"><span className="block font-semibold">{title}</span><span className="block text-sm text-black/60">{sub}</span></span></Link></li>)}
+      <li><Link to="/discover?emergency=1" className="flex items-center gap-4 py-4 min-h-16">
+        <Icon name="phone" className="w-6 h-6 text-alarm shrink-0" />
+        <span className="flex-1"><span className="block font-semibold text-alarm">{t('emergency')}: 108 / 112</span><span className="block text-sm text-black/60">{hi ? 'एम्बुलेंस बुलाएँ, पास के अस्पताल देखें' : 'Call an ambulance, see nearby hospitals'}</span></span></Link></li>
+    </ul>
+    <section className="flex gap-3 text-sm text-black/70">
+      <Icon name="shield" className="w-5 h-5 shrink-0 text-teal-700 mt-0.5" />
+      <p>{hi ? 'हर खर्च के साथ स्रोत, तारीख और भरोसा दिखाया जाता है। सरकारी दर से अधिक होना गलत नहीं है: निजी अस्पताल कानूनी रूप से अधिक ले सकते हैं। हम निदान नहीं करते।'
+        : 'Every cost shows its source, date and confidence. Being above the government rate is not wrongdoing: private hospitals may legally charge more. We never diagnose.'}</p>
     </section>
   </div>
 }

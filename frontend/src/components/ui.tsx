@@ -106,3 +106,23 @@ export function useAsync<T>(fn: () => Promise<T>, deps: any[]) {
   useEffect(run, deps)
   return { ...state, retry: run }
 }
+
+/** The government rate is a fixed tick; the billed amount runs past it. Scale 0–3x so every row reads the same way.
+ *  Faint marks at 1.5x and 2.5x are the green/yellow/red thresholds. */
+const BAR: Record<string, string> = { green: 'var(--color-ok)', yellow: 'var(--color-high)', red: 'var(--color-alarm)', grey: '#9b9384' }
+export function BenchmarkBar({ ratio, color, animate = false, t1 = 1.5, t2 = 2.5 }: { ratio: number; color: string; animate?: boolean; t1?: number; t2?: number }) {
+  const { lang } = useI18n()
+  const max = 3, pct = (x: number) => `${(Math.min(x, max) / max) * 100}%`
+  const over = ratio > max
+  return <div className="pt-1 pb-5 relative" role="img"
+    aria-label={lang === 'hi' ? `सरकारी दर का ${ratio} गुना` : `${ratio} times the government rate`}>
+    <div className="relative h-3.5 rounded-[3px] bg-sand overflow-hidden">
+      <div className={`absolute inset-y-0 left-0 bg-teal-700 ${animate ? 'bs-grow' : ''}`} style={{ width: pct(Math.min(ratio, 1)) }} />
+      {ratio > 1 && <div className={`absolute inset-y-0 ${animate ? 'bs-grow bs-delay' : ''}`} style={{ left: pct(1), width: `calc(${pct(ratio)} - ${pct(1)})`, background: BAR[color] || BAR.grey }} />}
+      {[t1, t2].map(x => <div key={x} className="absolute inset-y-0 w-px bg-white/80" style={{ left: pct(x) }} />)}
+    </div>
+    <div className="absolute top-0 h-[1.4rem] w-0.5 bg-teal-950" style={{ left: `calc(${pct(1)} - 1px)` }} />
+    <span className="absolute text-[0.7rem] leading-none text-teal-900 font-semibold -translate-x-1/2 mt-1.5" style={{ left: pct(1) }}>{lang === 'hi' ? 'सरकारी दर' : 'Govt rate'}</span>
+    {over && <span className="absolute right-0 text-[0.7rem] leading-none font-semibold mt-1.5" style={{ color: BAR[color] }}>{lang === 'hi' ? '3 गुना से ज़्यादा' : 'beyond 3x'}</span>}
+  </div>
+}
