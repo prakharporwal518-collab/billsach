@@ -34,9 +34,10 @@ async def limit_body(request: Request, call_next):
         return JSONResponse({"detail": f"File too large (max {settings.max_upload_mb} MB)"}, status_code=413)
     resp = await call_next(request)
     resp.headers["X-Content-Type-Options"] = "nosniff"
-    resp.headers["Referrer-Policy"] = "no-referrer"
+    # Map tiles: OpenStreetMap's tile policy requires a Referer. Send only our origin cross-site, never the path.
+    resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     resp.headers["X-Frame-Options"] = "DENY"
-    resp.headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=()"
+    resp.headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=(self)"  # "Nearest to me" in Discover
     return resp
 
 for r in (meta, costs, assistant, billcheck, auth, planner, admin):

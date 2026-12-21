@@ -174,3 +174,10 @@ def test_llm_joins_parts_and_rejects_cut_off_replies(monkeypatch):
     replies[:] = [cut, cut, cut]
     assert llm.rephrase({"d": "Orthopaedics"}, "fallback", "en") == ("fallback", "template")
     assert "incomplete" in llm.status()["last_error"]
+
+
+def test_security_headers_allow_map_tiles_and_location(client):
+    # OSM tiles need a Referer; "Nearest to me" needs geolocation on our own origin.
+    r = client.get("/api/meta")
+    assert r.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert "geolocation=(self)" in r.headers["permissions-policy"]
