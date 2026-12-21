@@ -82,6 +82,7 @@ export default function Assistant() {
         {pick && <><Select label={t('homeCity')} value={home} onChange={setHome} options={[['', hi ? 'चुनें' : 'Choose'], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])]} />
           <button className="btn-accent w-full" disabled={!home} onClick={() => nav(`/plan?treatment=${pick}&home=${home}&ward=general`)}>{hi ? 'अस्पताल और खर्च की तुलना करें' : 'Compare hospitals and cost'} <Icon name="chev" /></button></>}
       </div> : <button className="btn-primary w-full" onClick={() => nav(`/discover?specialty=${res.specialty}`)}>{t('findHospital')}</button>}
+      <button className="btn-ghost w-full" onClick={() => nav(`/doctor-guide?specialty=${res.specialty}`)}><Icon name="shield" />{hi ? 'डॉक्टर से मिलने की तैयारी' : 'Doctor visit guide'}</button>
       {res.treatments.length > 0 && <button className="text-teal-700 underline min-h-10" onClick={() => nav(`/discover?specialty=${res.specialty}`)}>{hi ? 'इस विभाग वाले अस्पताल देखें' : 'See hospitals with this department'}</button>}
     </section>}
   </div>

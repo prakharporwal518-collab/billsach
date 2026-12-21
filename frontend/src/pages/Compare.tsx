@@ -91,7 +91,7 @@ export default function Compare() {
       return <article key={r.hospital.id} className="card p-0 overflow-hidden flex flex-col">
         <div className="p-4 space-y-1">
           <h2 className="font-bold text-lg leading-snug">{r.hospital.name}</h2>
-          <p className="muted flex flex-wrap gap-x-3"><span>{t(r.hospital.category)}</span><span className="num">{r.trip.distance_km} km ({t('approx')})</span></p>
+          <p className="muted flex flex-wrap gap-x-3"><span>{t(r.hospital.category)}</span><span className="num">{r.trip.distance_km} km ({r.hospital.location_precision === 'city' ? (hi ? 'शहर केंद्र तक' : 'to city centre') : t('approx')})</span></p>
           <dl className="text-sm text-black/65 grid grid-cols-[auto_1fr] gap-x-3">
             <dt>NABH</dt><dd>{t(r.hospital.nabh)}</dd><dt>{hi ? 'फ़ोन' : 'Phone'}</dt><dd className="num">{t(r.hospital.phone)}</dd></dl>
         </div>

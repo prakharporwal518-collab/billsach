@@ -6,8 +6,8 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings, ROOT
 from .db import Base, engine, SessionLocal
 from . import models  # noqa: F401
-from .services.data_loader import seed
-from .routers import meta, costs, assistant, billcheck, auth, planner, admin
+from .services.data_loader import add_missing_columns, seed
+from .routers import meta, costs, assistant, billcheck, auth, planner, admin, doctor_guide
 
 import logging, os
 from contextlib import asynccontextmanager
@@ -19,6 +19,7 @@ async def lifespan(app):
     if settings.admin_password == "change-me-admin":
         logging.getLogger("billsach").warning("ADMIN_PASSWORD is the default. Set it in .env (locally) or the host's environment settings; on Render admin login stays disabled until you do.")
     Base.metadata.create_all(engine)
+    add_missing_columns(engine)
     with SessionLocal() as db:
         seed(db)
     yield
@@ -40,7 +41,7 @@ async def limit_body(request: Request, call_next):
     resp.headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=(self)"  # "Nearest to me" in Discover
     return resp
 
-for r in (meta, costs, assistant, billcheck, auth, planner, admin):
+for r in (meta, costs, assistant, billcheck, auth, planner, admin, doctor_guide):
     app.include_router(r.router)
 
 DIST = ROOT / "frontend" / "dist"

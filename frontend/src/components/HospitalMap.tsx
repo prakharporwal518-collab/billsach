@@ -19,10 +19,14 @@ function Fit({ pts }: { pts: [number, number][] }) {
 }
 export const CAT_COLOR: Record<string, string> = { government: '#0f4c4a', private_nabh: '#e8890c', private_non_nabh: '#5a9e98', private_unstated: '#b5651d' }
 export default function HospitalMap({ hospitals, home, selected = [] }: { hospitals: any[]; home?: any; selected?: string[] }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  // Hospitals the directory only placed at the city centre would all pile up on one false spot: leave them off the map and say so.
+  const cityLevel = hospitals.filter(h => h.location_precision === 'city').length
+  hospitals = hospitals.filter(h => h.location_precision !== 'city')
   const pts: [number, number][] = hospitals.map(h => [h.lat, h.lon])
   if (home) pts.push([home.lat, home.lon])
-  return <div className="rounded-2xl overflow-hidden border border-black/10 h-72 relative z-0">
+  return <div>
+  <div className="rounded-2xl overflow-hidden border border-black/10 h-72 relative z-0">
     <MapContainer center={[23.2, 77.2]} zoom={8} zoomAnimation={false} fadeAnimation={false} markerZoomAnimation={false} className="h-full w-full" scrollWheelZoom={false}>
       <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
       <Fit pts={pts} />
@@ -32,5 +36,9 @@ export default function HospitalMap({ hospitals, home, selected = [] }: { hospit
         <Popup><b>{h.name}</b><br />{t(h.category as any) || h.category}<br />{h.emergency_24x7 === 'yes' ? '24x7 emergency' : ''}</Popup>
       </CircleMarker>)}
     </MapContainer>
+  </div>
+  {cityLevel > 0 && <p className="text-sm text-black/60 mt-1.5">{lang === 'hi'
+    ? `${cityLevel} अस्पताल नक्शे पर नहीं हैं: सरकारी निर्देशिका में उनका सिर्फ़ शहर लिखा है, सही पता नहीं।`
+    : `${cityLevel} not on the map: the government directory gives only their city, not their exact location.`}</p>}
   </div>
 }

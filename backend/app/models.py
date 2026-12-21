@@ -38,6 +38,13 @@ class Hospital(Base):
     nabh: Mapped[str] = mapped_column(String(100), default="Not available")
     phone: Mapped[str] = mapped_column(String(100), default="Not available")
     address: Mapped[str] = mapped_column(Text, default="Not available")
+    # hospital / clinic / dispensary / chc / medical_college / diagnostic, or "Not available"
+    facility_type: Mapped[str | None] = mapped_column(String(40), default="Not available", nullable=True)
+    # where facility_type came from: "directory" (its care-type field) or "name" (the official name says it); NULL = not loaded yet
+    facility_basis: Mapped[str | None] = mapped_column(String(20), default="", nullable=True)
+    services: Mapped[str | None] = mapped_column(Text, default="Not available", nullable=True)
+    # "exact" = the directory's own point; "city" = the directory only placed it at the city centre, so distance is unknown
+    location_precision: Mapped[str | None] = mapped_column(String(10), default="exact", nullable=True)
     source: Mapped[str] = mapped_column(String(200))
     is_placeholder: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

@@ -49,6 +49,9 @@ const S = {
   map: ['Map', 'नक्शा'], list: ['List', 'सूची'],
   emergencyOnly: ['24x7 emergency only', 'केवल 24x7 इमरजेंसी'],
   all: ['All', 'सभी'],
+  ft_hospital: ['Hospital', 'अस्पताल'], ft_clinic: ['Clinic', 'क्लिनिक'], ft_diagnostic: ['Diagnostic centre', 'जाँच केंद्र (डायग्नोस्टिक)'],
+  ft_dispensary: ['Dispensary', 'डिस्पेंसरी'], ft_chc: ['Community health centre', 'सामुदायिक स्वास्थ्य केंद्र'], ft_medical_college: ['Medical college', 'मेडिकल कॉलेज'],
+  facilityType: ['Type of place', 'जगह का प्रकार'],
   notAvailable: ['Not available', 'उपलब्ध नहीं'],
   speak: ['Speak', 'बोलें'], listening: ['Listening…', 'सुन रहे हैं…'], send: ['Send', 'भेजें'],
 } as const

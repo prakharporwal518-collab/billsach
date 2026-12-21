@@ -29,6 +29,22 @@ def load_assumptions():
                                           "_source": "Extracted from CGHS PDF text (data/processed/ward_rules.json)"})
     return a
 
+NEW_HOSPITAL_COLUMNS = {"facility_type": "VARCHAR(40)", "facility_basis": "VARCHAR(20)", "services": "TEXT", "location_precision": "VARCHAR(10)"}
+
+def add_missing_columns(engine):
+    """create_all() never alters an existing table. Databases created before these columns existed (Render's Postgres)
+    get them added here; values stay NULL until seed() backfills them from hospitals.csv."""
+    from sqlalchemy import inspect, text
+    have = {c["name"] for c in inspect(engine).get_columns("hospitals")}
+    with engine.begin() as con:
+        for name, typ in NEW_HOSPITAL_COLUMNS.items():
+            if name not in have:
+                con.execute(text(f"ALTER TABLE hospitals ADD COLUMN {name} {typ}"))
+
+def _hospital_extra(r: dict) -> dict:
+    return {"facility_type": r.get("facility_type") or "Not available", "facility_basis": r.get("facility_basis", ""),
+            "services": r.get("services") or "Not available", "location_precision": r.get("location_precision") or "exact"}
+
 def seed(db: Session, force: bool = False):
     # Real data appeared since the last start (e.g. after running the parsers)? Replace the placeholder automatically.
     def upgrade(name, file):
@@ -55,9 +71,21 @@ def seed(db: Session, force: bool = False):
         for r in rows:
             db.add(Hospital(id=r["id"], name=r["name"], city=r["city"], district=r["district"], lat=float(r["lat"]), lon=float(r["lon"]),
                             category=r["category"], specialties=r["specialties"], emergency_24x7=r["emergency_24x7"], nabh=r["nabh"],
-                            phone=r["phone"], address=r["address"], source=r["source"], is_placeholder=ph))
+                            phone=r["phone"], address=r["address"], source=r["source"], is_placeholder=ph, **_hospital_extra(r)))
         db.merge(DataSource(name="hospitals", is_placeholder=ph, rows=len(rows),
                             description="National Hospital Directory (5 districts)" if not ph else "PLACEHOLDER hospitals (fictional) — upload directory CSV to data/raw"))
+    elif db.query(Hospital).filter((Hospital.facility_basis.is_(None)) | (Hospital.location_precision.is_(None))).count():
+        # Rows loaded before facility type / services existed: fill them in from the current file, by id.
+        # Specialties are refreshed too (the loader's keyword matching was corrected at the same time); admin-added rows are not in the file and stay as they are.
+        path, ph = _pick("hospitals.csv")
+        with open(path, newline="") as fh:
+            by_id = {r["id"]: r for r in csv.DictReader(fh)}
+        for h in db.query(Hospital).filter((Hospital.facility_basis.is_(None)) | (Hospital.location_precision.is_(None))).all():
+            r = by_id.get(h.id)
+            for k, v in (_hospital_extra(r) if r else {"facility_type": "Not available", "facility_basis": "", "services": "Not available", "location_precision": "exact"}).items():
+                setattr(h, k, v)
+            if r:
+                h.specialties = r["specialties"]
     a = db.get(Setting, "assumptions")
     if a is not None:  # new categories added to assumptions.json reach databases that already hold an older copy
         missing = {k: v for k, v in load_assumptions()["category_multipliers"].items() if k not in a.value["category_multipliers"]}

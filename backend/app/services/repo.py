@@ -29,4 +29,6 @@ def city(cid: str) -> dict | None:
 def hospital_dict(h: Hospital) -> dict:
     return {"id": h.id, "name": h.name, "city": h.city, "district": h.district, "lat": h.lat, "lon": h.lon, "category": h.category,
             "specialties": h.specialties, "emergency_24x7": h.emergency_24x7, "nabh": h.nabh, "phone": h.phone, "address": h.address,
+            "facility_type": h.facility_type or "Not available", "facility_basis": h.facility_basis or "", "services": h.services or "Not available",
+            "location_precision": h.location_precision or "exact",
             "source": h.source, "is_placeholder": h.is_placeholder, "updated_at": h.updated_at.isoformat() if h.updated_at else None}
