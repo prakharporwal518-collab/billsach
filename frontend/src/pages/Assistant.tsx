@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { EmergencyBar, ErrorBox, Icon, Loading, Select, useMeta } from '../components/ui'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 const DEMO = 'पिताजी के घुटने में कई महीनों से दर्द है'
 export default function Assistant() {
@@ -76,9 +77,9 @@ export default function Assistant() {
       </div>
       {res.treatments.length > 0 ? <div className="card space-y-3">
         <p className="font-semibold text-teal-900">{hi ? 'अगर डॉक्टर ने इनमें से कोई इलाज बताया है, तो खर्च देखें:' : 'If the doctor has advised one of these, see the cost:'}</p>
-        <div className="divide-y divide-rule border-y border-rule -mx-4">{res.treatments.map((x: any) => <button key={x.id} onClick={() => setPick(x.id)} aria-pressed={pick === x.id}
-          className={`w-full text-left px-4 min-h-12 py-2 flex items-center gap-3 ${pick === x.id ? 'bg-teal-50 font-semibold text-teal-900 shadow-[inset_4px_0_0_var(--color-saffron)]' : 'hover:bg-cream'}`}>
-          <span className={`w-5 h-5 rounded-full border-2 shrink-0 ${pick === x.id ? 'border-teal-900 bg-teal-900 ring-2 ring-inset ring-white' : 'border-black/30'}`} aria-hidden />{p(x, 'name')}</button>)}</div>
+        <RadioGroup value={pick || ''} onValueChange={setPick} aria-label={hi ? 'इलाज चुनें' : 'Choose a treatment'} className="gap-0 divide-y divide-rule border-y border-rule -mx-4 w-auto">{res.treatments.map((x: any) =>
+          <label key={x.id} className={`w-full px-4 min-h-12 py-2 flex items-center gap-3 cursor-pointer ${pick === x.id ? 'bg-teal-50 font-semibold text-teal-900 shadow-[inset_4px_0_0_var(--color-saffron)]' : 'hover:bg-cream'}`}>
+          <RadioGroupItem value={x.id} />{p(x, 'name')}</label>)}</RadioGroup>
         {pick && <><Select label={t('homeCity')} value={home} onChange={setHome} options={[['', hi ? 'चुनें' : 'Choose'], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])]} />
           <button className="btn-accent w-full" disabled={!home} onClick={() => nav(`/plan?treatment=${pick}&home=${home}&ward=general`)}>{hi ? 'अस्पताल और खर्च की तुलना करें' : 'Compare hospitals and cost'} <Icon name="chev" /></button></>}
       </div> : <button className="btn-primary w-full" onClick={() => nav(`/discover?specialty=${res.specialty}`)}>{t('findHospital')}</button>}

@@ -9,6 +9,7 @@ import Consent from '../components/Consent'
 import { ErrorBox, Icon, Indicative, Skeleton } from '../components/ui'
 import { ConfirmButton } from '@/components/ui/confirm'
 import { toast } from 'sonner'
+import { Checkbox } from '@/components/ui/checkbox'
 
 export function upcoming(plans: any[], hours = 72) {
   const now = Date.now()
@@ -120,7 +121,7 @@ function PlanCard({ plan, open, onToggle, onChange }: any) {
           <button className="btn-ghost px-0" aria-label={hi ? 'खर्च जोड़ें' : 'Add expense'}>+</button></form></section>
       <section><H>{hi ? 'चेकलिस्ट' : 'Checklist'}</H>
         <ul className="divide-y divide-rule border-y border-rule">{plan.tasks.map((x: any) => <li key={x.id} className="flex items-center gap-3 pl-4 min-h-12">
-          <input type="checkbox" className="w-6 h-6 accent-teal-800 shrink-0" checked={x.done} onChange={() => call(`/tasks/${x.id}`, 'PATCH', { done: !x.done })} aria-label={x.text} />
+          <Checkbox checked={x.done} onCheckedChange={() => call(`/tasks/${x.id}`, 'PATCH', { done: !x.done })} aria-label={x.text} />
           <span className={`flex-1 py-2 ${x.done ? 'line-through text-black/45' : ''}`}>{x.text}</span>{del(`/tasks/${x.id}`, x.text)}</li>)}</ul>
         <form className="flex gap-2 p-4" onSubmit={e => { e.preventDefault(); if (task) { call('/tasks', 'POST', { text: task }); setTask('') } }}>
           <input className="field" placeholder={hi ? 'नया काम' : 'New item'} aria-label={hi ? 'नया काम' : 'New item'} value={task} onChange={e => setTask(e.target.value)} /><button className="btn-ghost px-4" aria-label={hi ? 'काम जोड़ें' : 'Add item'}>+</button></form></section>

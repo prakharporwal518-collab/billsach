@@ -7,6 +7,11 @@ import { ErrorBox, Icon, Indicative, Legend, Select, Skeleton, SourceLine, Stack
 import HospitalMap from '../components/HospitalMap'
 import InputsPanel from '../components/InputsPanel'
 import { loadInputs, saveInputs, type Inputs } from '../lib/state'
+import { More } from '@/components/ui/more'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Slider } from '@/components/ui/slider'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Badge } from '@/components/ui/badge'
 
 // default compare set: best-ranked hospital of each category, so the user sees government vs private side by side
 function pickDiverse(results: any[]) {
@@ -83,17 +88,16 @@ export default function Plan() {
             <h2 id="ranked" className="text-xl font-bold text-teal-900">{hi ? 'अस्पताल, क्रम में' : 'Hospitals, ranked'}</h2>
             <p className="muted">{hi ? 'तुलना के लिए 2 या 3 चुनें' : 'Pick 2 or 3 to compare'}</p>
           </div>
-          <div className="flex rounded-[10px] overflow-hidden border border-rule text-sm shrink-0" role="group">{(['list', 'map'] as const).map(v =>
-            <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`px-4 min-h-11 font-semibold ${view === v ? 'bg-teal-900 text-white' : 'bg-white text-teal-900'}`}>{t(v)}</button>)}</div>
+          <ToggleGroup type="single" variant="outline" spacing={0} className="shrink-0" value={view} onValueChange={v => v && setView(v as 'list' | 'map')} aria-label={hi ? 'दिखाने का तरीका' : 'View'}>{(['list', 'map'] as const).map(v =>
+            <ToggleGroupItem key={v} value={v}>{t(v)}</ToggleGroupItem>)}</ToggleGroup>
         </div>
-        <details className="rounded-xl border border-rule bg-sand/60 px-4">
-          <summary className="font-semibold text-teal-900 cursor-pointer min-h-12 flex items-center">{t('weights')}</summary>
+        <More className="rounded-xl border border-rule bg-sand/60 px-4" triggerClassName="font-semibold text-teal-900 min-h-12" label={t('weights')}>
           <p className="muted">{p(rank, 'method')}</p>
           <div className="pb-3">{(['cost', 'distance', 'specialty', 'emergency'] as const).map(k => <label key={k} className="flex items-center gap-3 mt-1">
             <span className="w-28">{t(k)}</span>
-            <input type="range" min={0} max={1} step={0.05} value={weights[k]} className="flex-1 accent-teal-800 h-11" onChange={e => setWeights({ ...weights, [k]: Number(e.target.value) })} />
+            <Slider min={0} max={1} step={0.05} value={[weights[k]]} className="flex-1" aria-label={t(k)} onValueChange={([v]) => setWeights({ ...weights, [k]: v })} />
             <span className="w-10 text-right num">{Math.round(weights[k] * 100)}</span></label>)}</div>
-        </details>
+        </More>
         {rank.over_budget > 0 && <p className="border-l-4 border-saffron pl-3 text-sm" role="status">{hi
           ? `${rank.over_budget} अस्पताल छिपाए गए: उनका सामान्य अनुमान आपके बजट ${inr(rank.max_budget)} से ज़्यादा है। यह अनुमान है, असली बिल अलग हो सकता है।`
           : `${rank.over_budget} hospitals hidden: their typical estimate is above your budget of ${inr(rank.max_budget)}. This is an estimate; the real bill can differ.`}
@@ -112,11 +116,11 @@ export default function Plan() {
                 <dt className="sr-only">{hi ? 'इलाज, श्रेणी अनुमान' : 'Treatment, category estimate'}</dt>
                 <dd className="text-sm text-black/65">{hi ? 'इलाज (श्रेणी अनुमान)' : 'Treatment (category estimate)'} <span className="num font-semibold text-ink whitespace-nowrap">{range(r.estimate_total?.low, r.estimate_total?.high)}</span></dd>
               </dl>
-              <details className="mt-1"><summary className="text-sm text-teal-700 underline cursor-pointer min-h-10 flex items-center">{t('why')} ({hi ? 'स्कोर' : 'score'} <span className="num ml-1">{r.score}/100</span>)</summary>
-                <ul className="text-sm list-disc pl-5 pb-1">{r.reasons.map((x: any, j: number) => <li key={j}>{x[lang]}</li>)}</ul></details>
+              <More className="mt-1" triggerClassName="text-sm text-teal-700 underline" label={<>{t('why')} ({hi ? 'स्कोर' : 'score'} <span className="num ml-1">{r.score}/100</span>)</>}>
+                <ul className="text-sm list-disc pl-5 pb-1">{r.reasons.map((x: any, j: number) => <li key={j}>{x[lang]}</li>)}</ul></More>
             </div>
             <label className={`flex flex-col items-center gap-1 text-xs font-semibold min-w-12 pt-1 ${full ? 'opacity-40' : 'text-teal-900 cursor-pointer'}`}>
-              <input type="checkbox" className="w-6 h-6 accent-teal-800" checked={on} disabled={full} onChange={() => toggle(h.id)} aria-label={`${t('compare')} ${h.name}`} />{t('compare')}</label>
+              <Checkbox checked={on} disabled={full} onCheckedChange={() => toggle(h.id)} aria-label={`${t('compare')} ${h.name}`} />{t('compare')}</label>
           </li>
         })}</ol>}
         {rank.results.length > 0 && <div className="sticky bottom-20 md:bottom-4 z-10">
@@ -139,8 +143,8 @@ export default function Plan() {
           <ul className="divide-y divide-rule">{yRows.map((r: any, i: number) => <li key={r.city.id} className="px-4 py-4">
             <div className="flex justify-between items-baseline gap-3 mb-2">
               <p><b className="text-lg">{p(r.city, 'name')}</b> <span className="muted num">{r.trip.distance_km} km</span>
-                {i === 0 && r.trip.total.typical != null && <span className="chip bg-teal-100 text-ok ml-2 align-middle">{hi ? 'सबसे कम कुल' : 'Lowest total'}</span>}
-                {budget > 0 && r.trip.total.typical > budget && <span className="chip bg-saffron-100 text-high ml-2 align-middle">{hi ? 'बजट से ज़्यादा' : 'Above your budget'}</span>}</p>
+                {i === 0 && r.trip.total.typical != null && <Badge className="bg-teal-100 text-ok ml-2 align-middle">{hi ? 'सबसे कम कुल' : 'Lowest total'}</Badge>}
+                {budget > 0 && r.trip.total.typical > budget && <Badge className="bg-saffron-100 text-high ml-2 align-middle">{hi ? 'बजट से ज़्यादा' : 'Above your budget'}</Badge>}</p>
               <b className="num text-lg text-teal-900 whitespace-nowrap">{inr(r.trip.total.typical)}</b>
             </div>
             <StackedBar max={maxY} parts={{ medical: r.trip.medical.typical || 0, travel: r.trip.travel, stay: r.trip.stay, food: r.trip.food, lost_wages: r.trip.lost_wages }} />

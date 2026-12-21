@@ -1,6 +1,7 @@
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { ErrorBox, Skeleton, useAsync, useMeta } from '../components/ui'
+import { Badge } from '@/components/ui/badge'
 
 const pc = (x: number) => Math.round(x * 100)
 // One test set: accuracy of the three methods on a shared 0-100% scale. The app's method is drawn in teal, the others in grey.
@@ -92,7 +93,7 @@ export default function Transparency() {
       <h2 id="sources" className="text-xl font-bold text-teal-900">{hi ? 'डेटा स्रोत' : 'Data sources'}</h2>
       <ul className="card p-0 divide-y divide-rule">{meta?.sources.map((s: any) => <li key={s.name} className="px-4 py-3">
         <div className="flex justify-between gap-3 items-baseline"><b>{s.name}</b>
-          {s.is_placeholder ? <span className="chip bg-saffron text-teal-950">PLACEHOLDER</span> : <span className="chip bg-teal-100 text-ok">{hi ? 'आधिकारिक' : 'Official'}</span>}</div>
+          {s.is_placeholder ? <Badge className="bg-saffron text-teal-950">PLACEHOLDER</Badge> : <Badge className="bg-teal-100 text-ok">{hi ? 'आधिकारिक' : 'Official'}</Badge>}</div>
         <p className="text-sm text-black/70">{s.description}</p>
         <p className="text-xs text-black/55 flex flex-wrap gap-x-3"><span className="num">{s.rows} {hi ? 'पंक्तियाँ' : 'rows'}</span><span>{hi ? 'लोड' : 'Loaded'} <span className="num">{s.loaded_at.slice(0, 10)}</span></span></p>
       </li>)}</ul>

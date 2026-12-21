@@ -4,6 +4,7 @@ import { useI18n } from '../lib/i18n'
 import { inr } from '../lib/format'
 import { ErrorBox, Icon, Select, Skeleton, SourceLine, useAsync, useMeta } from '../components/ui'
 import { SPECIALTIES } from './Discover'
+import { Badge } from '@/components/ui/badge'
 
 // General guidance only: which kind of specialist, how to check a doctor is registered, the official fee benchmark.
 // No individual doctor is named or recommended, because we have no verified source for that.
@@ -42,7 +43,7 @@ export default function DoctorGuide() {
           <p className="display text-[1.75rem] leading-tight font-bold text-teal-900">{p(g, 'title')}</p>
           <div>
             <p className="text-sm text-black/65 mb-1.5">{hi ? 'MBBS के बाद इनमें से कोई डिग्री देखें:' : 'After MBBS, look for one of these degrees:'}</p>
-            <ul className="flex flex-wrap gap-1.5">{g.degrees.map((d: string) => <li key={d} className="chip bg-teal-50 text-teal-900 text-sm font-semibold px-3 py-1">{d}</li>)}</ul>
+            <ul className="flex flex-wrap gap-1.5">{g.degrees.map((d: string) => <li key={d}><Badge className="bg-teal-50 text-teal-900 text-sm px-3 py-1">{d}</Badge></li>)}</ul>
           </div>
           <p className="text-xs text-black/55">{t('source')}: {g.degrees_source}</p>
         </div>
