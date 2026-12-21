@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { inr, range } from '../lib/format'
-import { ErrorBox, Icon, Indicative, Legend, Select, Skeleton, StackedBar, useMeta } from '../components/ui'
+import { ErrorBox, Icon, Indicative, Legend, Select, Skeleton, SourceLine, StackedBar, useMeta } from '../components/ui'
 import HospitalMap from '../components/HospitalMap'
 import InputsPanel from '../components/InputsPanel'
 import { loadInputs, saveInputs, type Inputs } from '../lib/state'
@@ -50,71 +50,93 @@ export default function Plan() {
   const tr = meta?.treatments.find((x: any) => x.id === treatment)
   const toggle = (id: string) => setSel(s => s.includes(id) ? s.filter(x => x !== id) : s.length >= 3 ? s : [...s, id])
   if (!meta) return <Skeleton />
-  return <div className="space-y-5">
-    <h1 className="text-2xl font-bold text-teal-900">{t('planTreatment')}</h1>
+  const yRows = yatra ? [...yatra.results].sort((a: any, b: any) => (a.trip.total.typical ?? 9e12) - (b.trip.total.typical ?? 9e12)) : []
+  return <div className="space-y-6">
+    <header>
+      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{t('planTreatment')}</h1>
+      <p className="text-black/65 mt-1">{t('planTreatmentSub')}</p>
+    </header>
     <div className="card grid gap-3">
       <Select label={t('treatment')} value={treatment} onChange={v => set('treatment', v)}
-        options={[['', hi ? '— इलाज चुनें —' : '— Choose treatment —'], ...meta.treatments.map((x: any): [string, string] => [x.id, p(x, 'name')])]} />
-      <Link to="/assistant" className="text-teal-700 underline text-sm -mt-1">{hi ? 'पता नहीं कौन सा इलाज? समस्या बताएँ' : 'Not sure which treatment? Describe the problem'}</Link>
+        options={[['', hi ? 'इलाज चुनें' : 'Choose treatment'], ...meta.treatments.map((x: any): [string, string] => [x.id, p(x, 'name')])]} />
+      <Link to="/assistant" className="text-teal-700 underline text-sm -mt-1 min-h-8 inline-flex items-center">{hi ? 'पता नहीं कौन सा इलाज? समस्या बताएँ' : 'Not sure which treatment? Describe the problem'}</Link>
       <div className="grid grid-cols-2 gap-3">
-        <Select label={t('homeCity')} value={home} onChange={v => set('home', v)} options={[['', '—'], ...meta.cities.map((c: any): [string, string] => [c.id, p(c, 'name')])]} />
+        <Select label={t('homeCity')} value={home} onChange={v => set('home', v)} options={[['', hi ? 'चुनें' : 'Choose'], ...meta.cities.map((c: any): [string, string] => [c.id, p(c, 'name')])]} />
         <Select label={t('ward')} value={ward} onChange={v => set('ward', v)} options={(['general', 'semi_private', 'private'] as const).map(w => [w, t(w)])} />
       </div>
     </div>
-    {!ready && <div className="card muted">{hi ? 'इलाज और अपना शहर चुनें।' : 'Choose a treatment and your home city to see costs.'}</div>}
+    {!ready && <p className="text-black/65 border-l-4 border-saffron pl-3">{hi ? 'इलाज और अपना शहर चुनें। फिर हम हर अस्पताल श्रेणी का अनुमान और आने-जाने, ठहरने, खाने का खर्च जोड़कर दिखाएँगे।' : 'Choose a treatment and your home city. We then add the category estimate to travel, stay and food for each hospital.'}</p>}
     {err && <ErrorBox error={err} onRetry={load} />}
     {ready && loading && !rank && <Skeleton rows={4} />}
     {ready && rank && <>
       <InputsPanel value={inputs} onChange={setInputs} />
-      <section className="space-y-3">
-        <div className="flex items-end justify-between gap-2">
-          <h2 className="text-xl font-bold text-teal-900">{hi ? 'अस्पताल (क्रम में)' : 'Hospitals, ranked'}</h2>
-          <div className="flex rounded-xl overflow-hidden border border-teal-800/30 text-sm">{(['list', 'map'] as const).map(v =>
-            <button key={v} onClick={() => setView(v)} className={`px-3 min-h-10 ${view === v ? 'bg-teal-800 text-white' : 'bg-white'}`}>{t(v)}</button>)}</div>
+      <section className="space-y-3" aria-labelledby="ranked">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 id="ranked" className="text-xl font-bold text-teal-900">{hi ? 'अस्पताल, क्रम में' : 'Hospitals, ranked'}</h2>
+            <p className="muted">{hi ? 'तुलना के लिए 2 या 3 चुनें' : 'Pick 2 or 3 to compare'}</p>
+          </div>
+          <div className="flex rounded-[10px] overflow-hidden border border-rule text-sm shrink-0" role="group">{(['list', 'map'] as const).map(v =>
+            <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`px-4 min-h-11 font-semibold ${view === v ? 'bg-teal-900 text-white' : 'bg-white text-teal-900'}`}>{t(v)}</button>)}</div>
         </div>
-        <details className="card"><summary className="font-semibold cursor-pointer min-h-10 flex items-center">{t('weights')}</summary>
+        <details className="rounded-xl border border-rule bg-sand/60 px-4">
+          <summary className="font-semibold text-teal-900 cursor-pointer min-h-12 flex items-center">{t('weights')}</summary>
           <p className="muted">{p(rank, 'method')}</p>
-          {(['cost', 'distance', 'specialty', 'emergency'] as const).map(k => <label key={k} className="flex items-center gap-3 mt-2">
-            <span className="w-28">{t(k === 'emergency' ? 'emergency' : k === 'specialty' ? 'specialty' : k === 'distance' ? 'distance' : 'cost')}</span>
-            <input type="range" min={0} max={1} step={0.05} value={weights[k]} className="flex-1 accent-teal-800 h-10" onChange={e => setWeights({ ...weights, [k]: Number(e.target.value) })} />
-            <span className="w-10 text-right text-sm">{Math.round(weights[k] * 100)}</span></label>)}
+          <div className="pb-3">{(['cost', 'distance', 'specialty', 'emergency'] as const).map(k => <label key={k} className="flex items-center gap-3 mt-1">
+            <span className="w-28">{t(k)}</span>
+            <input type="range" min={0} max={1} step={0.05} value={weights[k]} className="flex-1 accent-teal-800 h-11" onChange={e => setWeights({ ...weights, [k]: Number(e.target.value) })} />
+            <span className="w-10 text-right num">{Math.round(weights[k] * 100)}</span></label>)}</div>
         </details>
         {view === 'map' && <HospitalMap hospitals={rank.results.map((r: any) => r.hospital)} home={rank.home_city} selected={sel} />}
-        {rank.results.length === 0 && <div className="card muted">{t('nothing')}</div>}
-        <ol className="space-y-3">{rank.results.map((r: any, i: number) => {
-          const h = r.hospital, on = sel.includes(h.id)
-          return <li key={h.id} className={`card ${on ? 'ring-2 ring-teal-700' : ''}`}>
-            <div className="flex gap-3">
-              <span className="text-2xl font-bold text-teal-700 w-7">{i + 1}</span>
-              <div className="flex-1 min-w-0">
-                <p className="font-bold leading-snug">{h.name}</p>
-                <p className="muted">{t(h.category)} · {h.district} · {r.trip.distance_km} km ({t('approx')})</p>
-                <p className="mt-1"><span className="text-sm text-black/60">{hi ? 'इलाज (श्रेणी अनुमान)' : 'Treatment (category estimate)'}: </span><b>{range(r.estimate_total?.low, r.estimate_total?.high)}</b></p>
-                <p><span className="text-sm text-black/60">{hi ? 'कुल यात्रा खर्च (सामान्य)' : 'Total trip cost (typical)'}: </span><b className="text-teal-900">{inr(r.trip.total.typical)}</b></p>
-                <details className="mt-1"><summary className="text-sm text-teal-700 cursor-pointer">{t('why')} · {r.score}/100</summary>
-                  <ul className="text-sm list-disc pl-5 mt-1">{r.reasons.map((x: any, j: number) => <li key={j}>{x[lang]}</li>)}</ul></details>
-              </div>
-              <label className="flex flex-col items-center gap-1 text-xs"><input type="checkbox" className="w-6 h-6 accent-teal-800" checked={on} onChange={() => toggle(h.id)} aria-label={`${t('compare')} ${h.name}`} />{t('compare')}</label>
+        {rank.results.length === 0 && <p className="card muted">{t('nothing')}</p>}
+        {rank.results.length > 0 && <ol className="card p-0 divide-y divide-rule overflow-hidden">{rank.results.map((r: any, i: number) => {
+          const h = r.hospital, on = sel.includes(h.id), full = !on && sel.length >= 3
+          return <li key={h.id} className={`flex gap-3 px-4 py-4 transition-colors ${on ? 'bg-teal-50 shadow-[inset_4px_0_0_var(--color-saffron)]' : ''}`}>
+            <span className="display num text-3xl font-bold text-teal-700 w-7 leading-none pt-0.5" aria-hidden>{i + 1}</span>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold leading-snug">{h.name}</p>
+              <p className="muted flex flex-wrap gap-x-3"><span>{t(h.category)}</span><span>{h.district}</span><span className="num">{r.trip.distance_km} km ({t('approx')})</span></p>
+              <dl className="mt-2">
+                <dt className="text-xs text-black/60">{hi ? 'कुल यात्रा खर्च, सामान्य' : 'Whole trip, typical'}</dt><dd className="num text-2xl font-bold text-teal-900 leading-tight">{inr(r.trip.total.typical)}</dd>
+                <dt className="sr-only">{hi ? 'इलाज, श्रेणी अनुमान' : 'Treatment, category estimate'}</dt>
+                <dd className="text-sm text-black/65">{hi ? 'इलाज (श्रेणी अनुमान)' : 'Treatment (category estimate)'} <span className="num font-semibold text-ink whitespace-nowrap">{range(r.estimate_total?.low, r.estimate_total?.high)}</span></dd>
+              </dl>
+              <details className="mt-1"><summary className="text-sm text-teal-700 underline cursor-pointer min-h-10 flex items-center">{t('why')} ({hi ? 'स्कोर' : 'score'} <span className="num ml-1">{r.score}/100</span>)</summary>
+                <ul className="text-sm list-disc pl-5 pb-1">{r.reasons.map((x: any, j: number) => <li key={j}>{x[lang]}</li>)}</ul></details>
             </div>
+            <label className={`flex flex-col items-center gap-1 text-xs font-semibold min-w-12 pt-1 ${full ? 'opacity-40' : 'text-teal-900 cursor-pointer'}`}>
+              <input type="checkbox" className="w-6 h-6 accent-teal-800" checked={on} disabled={full} onChange={() => toggle(h.id)} aria-label={`${t('compare')} ${h.name}`} />{t('compare')}</label>
           </li>
-        })}</ol>
+        })}</ol>}
         <div className="sticky bottom-20 md:bottom-4 z-10">
-          <button className="btn-accent w-full shadow-lg" disabled={sel.length < 2}
+          <button className="btn-accent w-full shadow-[0_6px_20px_-6px_rgba(14,59,57,.45)]" disabled={sel.length < 2}
             onClick={() => nav(`/compare?treatment=${treatment}&home=${home}&ward=${ward}&ids=${sel.join(',')}`)}>
-            {t('compare')} ({sel.length}/3) <Icon name="chev" /></button>
+            {t('compare')} <span className="num">({sel.length}/3)</span> <Icon name="chev" /></button>
         </div>
       </section>
-      {yatra && <section className="space-y-3">
-        <h2 className="text-xl font-bold text-teal-900">Ilaaj Yatra — {hi ? 'शहरों में कुल खर्च' : 'total cost by city'}</h2>
-        <div className="flex items-center gap-2 flex-wrap"><Indicative /><span className="muted">{p(tr, 'name')}</span></div>
-        <Select label={t('category')} value={yCat} onChange={setYCat} options={(['government', 'private_non_nabh', 'private_nabh'] as const).map(c => [c, t(c)])} />
-        <Legend />
-        <div className="space-y-4">{[...yatra.results].sort((a: any, b: any) => (a.trip.total.typical ?? 9e12) - (b.trip.total.typical ?? 9e12)).map((r: any) => <div key={r.city.id}>
-          <div className="flex justify-between text-sm mb-1"><b>{p(r.city, 'name')} <span className="font-normal text-black/55">· {r.trip.distance_km} km</span></b><b>{inr(r.trip.total.typical)}</b></div>
-          <StackedBar max={maxY} parts={{ medical: r.trip.medical.typical || 0, travel: r.trip.travel, stay: r.trip.stay, food: r.trip.food, lost_wages: r.trip.lost_wages }} />
-          <p className="text-xs text-black/60 mt-1">{p(r.trip, 'explain')}</p>
-        </div>)}</div>
-        <p className="text-xs text-black/55">{t('source')}: {yatra.results[0]?.estimate.lines[0]?.source} · {hi ? 'यात्रा/ठहरना/खाना: हमारी मान्यताएँ' : 'Travel/stay/food/wages: our assumptions'} · {t('confidence')}: low</p>
+      {yatra && <section className="space-y-3" aria-labelledby="yatra">
+        <div>
+          <h2 id="yatra" className="text-xl font-bold text-teal-900">Ilaaj Yatra</h2>
+          <p className="text-black/65">{hi ? `${p(tr, 'name')} — हर शहर में जाने का पूरा खर्च, इलाज से घर लौटने तक` : `${p(tr, 'name')}: the whole cost of going to each city, from treatment to the trip home`}</p>
+        </div>
+        <div className="flex items-end gap-3 flex-wrap">
+          <div className="flex-1 min-w-48"><Select label={t('category')} value={yCat} onChange={setYCat} options={(['government', 'private_non_nabh', 'private_nabh'] as const).map(c => [c, t(c)])} /></div>
+          <div className="pb-3"><Indicative /></div>
+        </div>
+        <div className="card p-0 overflow-hidden">
+          <div className="px-4 py-3 border-b border-rule bg-sand/60"><Legend /></div>
+          <ul className="divide-y divide-rule">{yRows.map((r: any, i: number) => <li key={r.city.id} className="px-4 py-4">
+            <div className="flex justify-between items-baseline gap-3 mb-2">
+              <p><b className="text-lg">{p(r.city, 'name')}</b> <span className="muted num">{r.trip.distance_km} km</span>
+                {i === 0 && r.trip.total.typical != null && <span className="chip bg-teal-100 text-ok ml-2 align-middle">{hi ? 'सबसे कम कुल' : 'Lowest total'}</span>}</p>
+              <b className="num text-lg text-teal-900 whitespace-nowrap">{inr(r.trip.total.typical)}</b>
+            </div>
+            <StackedBar max={maxY} parts={{ medical: r.trip.medical.typical || 0, travel: r.trip.travel, stay: r.trip.stay, food: r.trip.food, lost_wages: r.trip.lost_wages }} />
+            <p className="text-sm text-black/60 mt-2">{p(r.trip, 'explain')}</p>
+          </li>)}</ul>
+        </div>
+        <SourceLine source={yatra.results[0]?.estimate.lines[0]?.source} date={yatra.results[0]?.estimate.lines[0]?.date} confidence="low" />
+        <p className="text-xs text-black/55">{hi ? 'यात्रा, ठहरना, खाना और कमाई का नुकसान: हमारी मान्यताएँ, ऊपर बदल सकते हैं।' : 'Travel, stay, food and lost wages: our assumptions, which you can change above.'}</p>
       </section>}
     </>}
   </div>
