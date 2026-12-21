@@ -58,20 +58,20 @@ export function Indicative() {
   const { t } = useI18n()
   return <span className="chip bg-saffron-100 text-amber-900 border border-saffron/30">{t('indicative')}</span>
 }
-const segColors: Record<string, string> = { medical: '#0f4c4a', travel: '#e8890c', stay: '#5a9e98', food: '#c7b48a', lost_wages: '#8c5a3c' }
+export const SEG: Record<string, string> = { medical: '#0f4c4a', travel: '#e8890c', stay: '#5a9e98', food: '#c7b48a', lost_wages: '#8c5a3c' }
 export function StackedBar({ parts, max }: { parts: Record<string, number>; max: number }) {
   const { t } = useI18n()
   const total = Object.values(parts).reduce((a, b) => a + (b || 0), 0)
   return <div>
     <div className="flex h-7 rounded-lg overflow-hidden bg-sand" style={{ width: `${Math.max(8, (total / max) * 100)}%` }} role="img"
       aria-label={Object.entries(parts).map(([k, v]) => `${t(k as Key)} ${inr(v)}`).join(', ')}>
-      {Object.entries(parts).map(([k, v]) => v > 0 && <div key={k} style={{ width: `${(v / total) * 100}%`, background: segColors[k] }} title={`${t(k as Key)}: ${inr(v)}`} />)}
+      {Object.entries(parts).map(([k, v]) => v > 0 && <div key={k} style={{ width: `${(v / total) * 100}%`, background: SEG[k] }} title={`${t(k as Key)}: ${inr(v)}`} />)}
     </div>
   </div>
 }
 export function Legend() {
   const { t } = useI18n()
-  return <div className="flex flex-wrap gap-3 text-sm">{Object.entries(segColors).map(([k, c]) =>
+  return <div className="flex flex-wrap gap-3 text-sm">{Object.entries(SEG).map(([k, c]) =>
     <span key={k} className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: c }} />{t(k as Key)}</span>)}</div>
 }
 export function EmergencyBar({ selfHarm }: { selfHarm?: boolean }) {
