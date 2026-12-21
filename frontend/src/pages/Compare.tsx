@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { inr, range } from '../lib/format'
-import { ErrorBox, Icon, Indicative, SEG, Skeleton, useMeta } from '../components/ui'
+import { ErrorBox, Icon, Indicative, SEG, Skeleton, useMeta, PageHero } from '../components/ui'
 import EstimateLines from '../components/EstimateLines'
 import HospitalMap from '../components/HospitalMap'
 import { loadInputs, saveDraft } from '../lib/state'
@@ -49,10 +49,7 @@ export default function Compare() {
   }
   return <div className="space-y-6">
     <Link to={`/plan?treatment=${treatment}&home=${home}&ward=${ward}`} className="text-teal-700 underline min-h-10 inline-flex items-center">{t('back')}</Link>
-    <header className="space-y-2">
-      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{p(tr, 'name')}</h1>
-      <div className="flex gap-2 items-center flex-wrap"><Indicative /><span className="muted">{hi ? 'हर अस्पताल की श्रेणी का अनुमान, किसी अस्पताल का बताया दाम नहीं' : 'Estimates for each hospital\u2019s category, not prices quoted by these hospitals'}</span></div>
-    </header>
+    <PageHero icon="route" title={<>{p(tr, 'name')}</>}><div className="flex gap-2 items-center flex-wrap"><Indicative /><span className="muted">{hi ? 'हर अस्पताल की श्रेणी का अनुमान, किसी अस्पताल का बताया दाम नहीं' : 'Estimates for each hospital\u2019s category, not prices quoted by these hospitals'}</span></div></PageHero>
 
     <section className="rounded-2xl border-2 border-teal-900 bg-white overflow-hidden" aria-labelledby="scale">
       <div className="bg-teal-900 text-white px-4 py-3">
@@ -87,7 +84,7 @@ export default function Compare() {
     {best && <p className="border-l-4 border-saffron pl-3">{hi ? 'आपके चुने वज़न के हिसाब से सबसे ऊपर: ' : 'Top for your chosen weights: '}<b>{best.hospital.name}</b>. {best.reasons.map((x: any) => x[lang]).join('; ')}.</p>}
     <HospitalMap hospitals={rows.map((r: any) => r.hospital)} home={data.home_city} selected={ids} />
 
-    <div className="grid gap-4 md:grid-cols-3">{rows.map((r: any) => {
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{rows.map((r: any) => {
       const est = ests[r.hospital.city + '|' + r.hospital.category]
       return <article key={r.hospital.id} className="card p-0 overflow-hidden flex flex-col">
         <div className="p-4 space-y-1">

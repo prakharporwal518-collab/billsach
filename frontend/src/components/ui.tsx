@@ -129,3 +129,16 @@ export function BenchmarkBar({ ratio, color, animate = false, t1 = 1.5, t2 = 2.5
     {over && <span className="absolute right-0 text-[0.7rem] leading-none font-semibold mt-1.5" style={{ color: BAR[color] }}>{lang === 'hi' ? '3 गुना से ज़्यादा' : 'beyond 3x'}</span>}
   </div>
 }
+
+/** Page header in the Home style: soft-circle icon, an optional context pill, a large headline and a plain subtitle. */
+export function PageHero({ icon, kicker, title, sub, tone = 'teal', children }: { icon: string; kicker?: ReactNode; title: ReactNode; sub?: ReactNode; tone?: 'teal' | 'alarm'; children?: ReactNode }) {
+  return <header className="space-y-3 lg:pt-4">
+    {kicker && <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 border border-teal-100 text-teal-900 text-sm font-semibold px-3 py-1.5"><Icon name="shield" className="w-4 h-4 text-saffron" />{kicker}</span>}
+    <div className="flex items-center gap-4">
+      <span className={`w-12 h-12 md:w-14 md:h-14 rounded-full grid place-items-center shrink-0 ${tone === 'alarm' ? 'bg-alarm/10 text-alarm' : 'bg-teal-50 text-teal-800'}`}><Icon name={icon} className="w-6 h-6 md:w-7 md:h-7" /></span>
+      <h1 className={`text-[2.2rem] md:text-[2.75rem] leading-[1.05] text-balance min-w-0 ${tone === 'alarm' ? 'text-alarm' : 'text-teal-900'}`}>{title}</h1>
+    </div>
+    {sub && <div className="text-lg text-black/70 max-w-[60ch]">{sub}</div>}
+    {children}
+  </header>
+}

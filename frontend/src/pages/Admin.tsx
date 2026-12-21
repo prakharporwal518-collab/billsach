@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { ErrorBox, Skeleton, useMeta } from '../components/ui'
+import { ErrorBox, Skeleton, useMeta, PageHero } from '../components/ui'
 import { ConfirmButton } from '@/components/ui/confirm'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -30,10 +30,7 @@ export default function Admin() {
   const L = fresh?.llm
   const dot = (c: string) => <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${c}`} aria-hidden />
   return <div className="space-y-6">
-    <header>
-      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">Admin</h1>
-      <p className="text-black/65 mt-1">Data status, Gemini, assumptions and the hospital list. Enter only verified information.</p>
-    </header>
+    <PageHero icon="shield" title={<>Admin</>} sub={<>Data status, Gemini, assumptions and the hospital list. Enter only verified information.</>} />
     {err && <ErrorBox error={err} />}
     {!fresh ? <Skeleton /> : <div className="grid gap-6 md:grid-cols-2 md:items-start">
       <section className="space-y-3" aria-labelledby="status">

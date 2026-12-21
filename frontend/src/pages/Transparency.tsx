@@ -1,6 +1,6 @@
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { ErrorBox, Skeleton, useAsync, useMeta } from '../components/ui'
+import { ErrorBox, Skeleton, useAsync, useMeta, PageHero } from '../components/ui'
 import { Badge } from '@/components/ui/badge'
 
 const pc = (x: number) => Math.round(x * 100)
@@ -44,10 +44,7 @@ export default function Transparency() {
     ['Bill Check', 'OCR (Tesseract eng+hin), then you correct the rows, then TF-IDF + RapidFuzz matching to the CGHS list. A weak match shows "No benchmark found".'],
     ['Privacy', 'Bill images are never stored. Names, phones and IDs are masked before any LLM call.']]
   return <div className="space-y-6">
-    <header>
-      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{hi ? 'AI पारदर्शिता' : 'AI transparency'}</h1>
-      <p className="text-black/65 mt-1">{hi ? 'आपकी बात किस क्रम में जाँची जाती है, और हमारा मॉडल कितना सही है।' : 'The order in which we handle what you type, and how accurate our model really is.'}</p>
-    </header>
+    <PageHero icon="info" title={<>{hi ? 'AI पारदर्शिता' : 'AI transparency'}</>} sub={<>{hi ? 'आपकी बात किस क्रम में जाँची जाती है, और हमारा मॉडल कितना सही है।' : 'The order in which we handle what you type, and how accurate our model really is.'}</>} />
 
     <section aria-labelledby="order">
       <h2 id="order" className="text-xl font-bold text-teal-900 mb-3">{hi ? 'हर सवाल का क्रम' : 'What happens to every question'}</h2>

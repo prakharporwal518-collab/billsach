@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
 import Consent from '../components/Consent'
-import { ErrorBox, Icon, Skeleton } from '../components/ui'
+import { ErrorBox, Icon, Skeleton, PageHero } from '../components/ui'
 import { ConfirmButton } from '@/components/ui/confirm'
 import { toast } from 'sonner'
 
@@ -28,10 +28,7 @@ export default function Account() {
   const prof = (user as any).profile
   const Row = ({ title, body, children }: any) => <li className="px-4 py-4 space-y-2"><p className="font-semibold">{title}</p><p className="text-sm text-black/65">{body}</p>{children}</li>
   return <div className="space-y-6">
-    <header>
-      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{hi ? 'मेरा खाता' : 'My account'}</h1>
-      <p className="text-black/65 mt-1">{hi ? 'आपका डेटा आपका है। देखें, डाउनलोड करें या मिटाएँ।' : 'Your data is yours. See it, download it or delete it.'}</p>
-    </header>
+    <PageHero icon="user" title={<>{hi ? 'मेरा खाता' : 'My account'}</>} sub={<>{hi ? 'आपका डेटा आपका है। देखें, डाउनलोड करें या मिटाएँ।' : 'Your data is yours. See it, download it or delete it.'}</>} />
     <div className="card flex items-center gap-4">
       <span className="w-12 h-12 rounded-full bg-teal-900 text-white grid place-items-center display font-bold text-xl shrink-0" aria-hidden>{user.email[0]?.toUpperCase()}</span>
       <div className="min-w-0"><p className="font-semibold break-all">{user.email}</p>
