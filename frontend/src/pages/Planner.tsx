@@ -7,6 +7,8 @@ import { inr } from '../lib/format'
 import { loadDraft, saveDraft } from '../lib/state'
 import Consent from '../components/Consent'
 import { ErrorBox, Icon, Indicative, Skeleton } from '../components/ui'
+import { ConfirmButton } from '@/components/ui/confirm'
+import { toast } from 'sonner'
 
 export function upcoming(plans: any[], hours = 72) {
   const now = Date.now()
@@ -30,7 +32,7 @@ export default function Planner() {
   const load = () => api('/api/plans').then(ps => { setPlans(ps); if (ps.length && open === null) setOpen(ps[0].id) }).catch(setErr)
   useEffect(() => { if (user) load() }, [user])
   const createFromDraft = async () => {
-    try { const p = await api('/api/plans', { body: { ...draft, lang } }); saveDraft(null); sp.delete('new'); setSp(sp); setOpen(p.id); load() } catch (e) { setErr(e) }
+    try { const p = await api('/api/plans', { body: { ...draft, lang } }); saveDraft(null); sp.delete('new'); setSp(sp); setOpen(p.id); load(); toast.success(hi ? 'योजना सहेजी गई' : 'Plan saved', { description: p.title }) } catch (e) { setErr(e) }
   }
   if (!ready) return <Skeleton />
   const head = <header>
@@ -131,7 +133,10 @@ function PlanCard({ plan, open, onToggle, onChange }: any) {
           <div className="flex gap-2"><input className="field flex-1 min-w-0" type="datetime-local" value={rem.at} onChange={e => setRem({ ...rem, at: e.target.value })} aria-label={hi ? 'तारीख और समय' : 'Date and time'} /><button className="btn-ghost px-4" aria-label={hi ? 'अपॉइंटमेंट जोड़ें' : 'Add appointment'}>+</button></div></form>
         {plan.reminders.length > 0 && <div className="px-4 pb-4"><button className="btn-primary w-full" onClick={ics}><Icon name="cal" />{hi ? 'कैलेंडर में जोड़ें (.ics)' : 'Add to calendar (.ics)'}</button></div>}
       </section>
-      <div className="p-4"><button className="btn-ghost w-full text-alarm border-alarm/40" onClick={() => confirm(hi ? 'योजना मिटाएँ?' : 'Delete this plan?') && api(`/api/plans/${plan.id}`, { method: 'DELETE' }).then(() => onChange(null))}><Icon name="trash" className="w-4 h-4" />{hi ? 'योजना मिटाएँ' : 'Delete plan'}</button></div>
+      <div className="p-4"><ConfirmButton className="btn-ghost w-full text-alarm border-alarm/40" cancelLabel={hi ? 'रहने दें' : 'Keep it'}
+        title={hi ? 'यह योजना मिटाएँ?' : 'Delete this plan?'} body={hi ? `"${plan.title}" का बजट, खर्च, चेकलिस्ट और रिमाइंडर मिट जाएँगे।` : `The budget, expenses, checklist and reminders of "${plan.title}" will be deleted.`}
+        confirmLabel={hi ? 'हाँ, योजना मिटाएँ' : 'Yes, delete plan'}
+        onConfirm={() => api(`/api/plans/${plan.id}`, { method: 'DELETE' }).then(() => { toast.success(hi ? 'योजना मिटा दी गई' : 'Plan deleted'); onChange(null) })}><Icon name="trash" className="w-4 h-4" />{hi ? 'योजना मिटाएँ' : 'Delete plan'}</ConfirmButton></div>
     </div>}
   </article>
 }
