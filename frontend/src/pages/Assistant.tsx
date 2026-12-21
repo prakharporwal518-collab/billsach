@@ -27,40 +27,62 @@ export default function Assistant() {
     r.onend = () => setListening(false)
     setVoiceErr(''); setListening(true); r.start()
   }
-  return <div className="space-y-4">
-    <h1 className="text-2xl font-bold text-teal-900">{t('askAssistant')}</h1>
-    <p className="muted">{hi ? 'लक्षण बताइए — हम सही विभाग सुझाएँगे। हम निदान नहीं करते और दवा नहीं बताते।' : 'Describe the symptoms — we suggest the right department. We never diagnose or suggest medicines.'}</p>
-    <form className="card space-y-3" onSubmit={e => { e.preventDefault(); if (text.trim()) ask({ text }) }}>
-      <label className="label" htmlFor="sym">{hi ? 'क्या परेशानी है?' : 'What is the problem?'}</label>
-      <textarea id="sym" className="field min-h-28 py-2" maxLength={1000} value={text} onChange={e => setText(e.target.value)} placeholder={DEMO} />
-      <div className="flex gap-2">
-        <button type="button" onClick={voice} className={`btn ${listening ? 'bg-red-600 text-white' : 'btn-ghost'} flex-1`} aria-pressed={listening}>
-          <Icon name="mic" />{listening ? t('listening') : t('speak')}</button>
-        <button className="btn-primary flex-1" disabled={!text.trim() || loading}>{t('send')}</button>
+  return <div className="space-y-6">
+    <header>
+      <h1 className="text-[2rem] leading-tight font-bold text-teal-900">{t('askAssistant')}</h1>
+      <p className="text-black/65 mt-1">{t('askAssistantSub')}</p>
+    </header>
+    <form className="card p-0 overflow-hidden" onSubmit={e => { e.preventDefault(); if (text.trim()) ask({ text: text }) }}>
+      <label className="sr-only" htmlFor="sym">{hi ? 'क्या परेशानी है?' : 'What is the problem?'}</label>
+      <textarea id="sym" className="w-full min-h-32 px-4 pt-4 pb-2 text-lg bg-white resize-none focus:outline-2 focus:outline-teal-700 focus:-outline-offset-2 placeholder:text-black/40" maxLength={1000} value={text}
+        onChange={e => setText(e.target.value)} placeholder={hi ? 'जैसे: ' + DEMO : 'For example: knee pain for many months'} />
+      <div className="flex items-center gap-3 px-4 py-3 border-t border-rule bg-sand/60">
+        <button type="button" onClick={voice} aria-pressed={listening} aria-label={listening ? t('listening') : t('speak')}
+          className={`w-14 h-14 shrink-0 rounded-full grid place-items-center transition ${listening ? 'bg-alarm text-white animate-pulse' : 'bg-teal-900 text-white hover:bg-teal-800'}`}><Icon name="mic" /></button>
+        <span className="text-sm text-black/65 flex-1">{listening ? t('listening') : (hi ? 'बोलकर बताएँ या लिखें' : 'Tap to speak, or type')}</span>
+        <button className="btn-accent px-6" disabled={!text.trim() || loading}>{t('send')}</button>
       </div>
-      {voiceErr && <p className="text-sm text-amber-800">{voiceErr}</p>}
-      <button type="button" className="text-sm text-teal-700 underline" onClick={() => { setText(DEMO); ask({ text: DEMO }) }}>{hi ? 'उदाहरण आज़माएँ' : 'Try an example'}: “{DEMO}”</button>
+      {voiceErr && <p className="text-sm text-high px-4 pb-3">{voiceErr}</p>}
     </form>
+    {!res && !loading && <div className="space-y-3">
+      <button type="button" className="text-left w-full rounded-xl border border-dashed border-teal-700/40 px-4 py-3 min-h-12 hover:bg-teal-50" onClick={() => { setText(DEMO); ask({ text: DEMO }) }}>
+        <span className="block text-sm text-black/60">{hi ? 'उदाहरण आज़माएँ' : 'Try an example'}</span><span className="text-teal-900 font-semibold">{DEMO}</span></button>
+      <ul className="text-sm text-black/70 space-y-1.5 pl-1">
+        <li className="flex gap-2"><span className="text-ok font-bold" aria-hidden>✓</span>{hi ? 'हम बताते हैं किस विभाग में दिखाएँ' : 'We tell you which department to visit'}</li>
+        <li className="flex gap-2"><span className="text-alarm font-bold" aria-hidden>✕</span>{hi ? 'हम निदान नहीं करते, दवा नहीं बताते' : 'We never diagnose or suggest medicines'}</li>
+        <li className="flex gap-2"><span className="text-alarm font-bold" aria-hidden>✕</span>{hi ? 'सीने में दर्द, साँस की तकलीफ़ जैसे खतरे के संकेत पर पहले 108 दिखाते हैं' : 'Danger signs like chest pain or breathlessness show 108 first'}</li>
+      </ul>
+    </div>}
     {loading && <Loading />}
     {err && <ErrorBox error={err} />}
-    {res?.type === 'emergency' && <><EmergencyBar selfHarm={res.self_harm} /><p className="card font-semibold">{res.message}</p></>}
+    {res?.type === 'emergency' && <><EmergencyBar selfHarm={res.self_harm} /><p className="card font-semibold text-lg">{res.message}</p></>}
     {res?.type === 'followup' && <div className="card space-y-3">
-      <p className="font-semibold">{res.question}</p>
-      <div className="grid grid-cols-2 gap-2">{res.options.map((o: any) => <button key={o.specialty} className="btn-ghost text-sm" onClick={() => ask({ text, chosen_specialty: o.specialty })}>{o.label}</button>)}</div>
+      <p className="font-semibold text-lg text-teal-900">{res.question}</p>
+      <div className="grid gap-2">{res.options.map((o: any) => <button key={o.specialty} className="btn-ghost justify-start text-left" onClick={() => ask({ text: text, chosen_specialty: o.specialty })}>{o.label}</button>)}</div>
     </div>}
-    {res?.type === 'specialty' && <div className="card space-y-3">
-      <p className="text-sm text-black/60">{hi ? 'सुझाया गया विभाग' : 'Suggested department'}</p>
-      <p className="text-xl font-bold text-teal-900">{p(res, 'specialty')}</p>
-      <p>{res.message}</p>
-      <p className="text-xs text-black/55">{res.via === 'classifier' ? `${hi ? 'AI भरोसा' : 'AI confidence'}: ${Math.round(res.confidence * 100)}% · ` : ''}{hi ? 'तरीका' : 'Method'}: {res.via}, {res.engine} · <a className="underline" href="/transparency">{t('transparency')}</a></p>
-      <p className="text-sm bg-sand rounded-lg p-2">{res.disclaimer}</p>
-      {res.treatments.length > 0 ? <>
-        <p className="font-semibold">{hi ? 'अगर डॉक्टर ने इनमें से कोई इलाज बताया है, तो खर्च देखें:' : 'If the doctor has advised one of these, see the cost:'}</p>
-        <div className="grid gap-2">{res.treatments.map((x: any) => <button key={x.id} onClick={() => setPick(x.id)}
-          className={`btn-ghost justify-start ${pick === x.id ? 'ring-2 ring-teal-700 bg-teal-50' : ''}`}>{p(x, 'name')}</button>)}</div>
-        {pick && <><Select label={t('homeCity')} value={home} onChange={setHome} options={[['', '—'], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])]} />
+    {res?.type === 'specialty' && <section className="space-y-4">
+      <div className="rounded-2xl bg-white border border-rule overflow-hidden shadow-[0_1px_0_var(--color-rule)]">
+        <div className="h-1.5 bg-saffron" />
+        <div className="p-4 space-y-3">
+          <p className="text-sm text-black/60">{hi ? 'यहाँ दिखाएँ' : 'Visit this department'}</p>
+          <p className="display text-[1.9rem] leading-tight font-bold text-teal-900">{p(res, 'specialty')}</p>
+          <p className="text-lg">{res.message}</p>
+          <p className="text-sm bg-sand rounded-lg px-3 py-2 flex gap-2"><Icon name="shield" /><span>{res.disclaimer}</span></p>
+          <p className="text-xs text-black/55 flex flex-wrap gap-x-3">
+            {res.via === 'classifier' && <span>{hi ? 'AI भरोसा' : 'AI confidence'}: <span className="num">{Math.round(res.confidence * 100)}%</span></span>}
+            <span>{hi ? 'तरीका' : 'Method'}: {res.via}, {res.engine}</span>
+            <a className="underline" href="/transparency">{t('transparency')}</a></p>
+        </div>
+      </div>
+      {res.treatments.length > 0 ? <div className="card space-y-3">
+        <p className="font-semibold text-teal-900">{hi ? 'अगर डॉक्टर ने इनमें से कोई इलाज बताया है, तो खर्च देखें:' : 'If the doctor has advised one of these, see the cost:'}</p>
+        <div className="divide-y divide-rule border-y border-rule -mx-4">{res.treatments.map((x: any) => <button key={x.id} onClick={() => setPick(x.id)} aria-pressed={pick === x.id}
+          className={`w-full text-left px-4 min-h-12 py-2 flex items-center gap-3 ${pick === x.id ? 'bg-teal-50 font-semibold text-teal-900 shadow-[inset_4px_0_0_var(--color-saffron)]' : 'hover:bg-cream'}`}>
+          <span className={`w-5 h-5 rounded-full border-2 shrink-0 ${pick === x.id ? 'border-teal-900 bg-teal-900 ring-2 ring-inset ring-white' : 'border-black/30'}`} aria-hidden />{p(x, 'name')}</button>)}</div>
+        {pick && <><Select label={t('homeCity')} value={home} onChange={setHome} options={[['', hi ? 'चुनें' : 'Choose'], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])]} />
           <button className="btn-accent w-full" disabled={!home} onClick={() => nav(`/plan?treatment=${pick}&home=${home}&ward=general`)}>{hi ? 'अस्पताल और खर्च की तुलना करें' : 'Compare hospitals and cost'} <Icon name="chev" /></button></>}
-      </> : <button className="btn-primary w-full" onClick={() => nav(`/discover?specialty=${res.specialty}`)}>{t('findHospital')}</button>}
-    </div>}
+      </div> : <button className="btn-primary w-full" onClick={() => nav(`/discover?specialty=${res.specialty}`)}>{t('findHospital')}</button>}
+      {res.treatments.length > 0 && <button className="text-teal-700 underline min-h-10" onClick={() => nav(`/discover?specialty=${res.specialty}`)}>{hi ? 'इस विभाग वाले अस्पताल देखें' : 'See hospitals with this department'}</button>}
+    </section>}
   </div>
 }
