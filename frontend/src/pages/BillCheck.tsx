@@ -3,14 +3,13 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { inr } from '../lib/format'
-import { ErrorBox, Icon, Loading, Select, SourceLine, useMeta } from '../components/ui'
+import { BenchmarkBar, ErrorBox, Icon, Loading, Select, SourceLine, useMeta } from '../components/ui'
 
 type Row = { description: string; qty: number; unit_price: number; amount: number }
 const FLAG: Record<string, [string, string]> = {
   duplicate: ['Appears twice', 'दो बार लिखा है'], vague: ['Vague item — ask for details', 'अस्पष्ट — ब्योरा माँगें'],
   arithmetic: ['Qty × rate ≠ amount', 'मात्रा × दर ≠ राशि'], possibly_in_package: ['Possibly included in package', 'शायद पैकेज में शामिल'],
 }
-const COL: Record<string, string> = { green: 'border-l-teal-600 bg-teal-50/50', yellow: 'border-l-amber-500 bg-amber-50', red: 'border-l-red-600 bg-red-50', grey: 'border-l-black/20' }
 const LABEL: Record<string, [string, string]> = {
   green: ['Close to benchmark (up to 1.5x)', 'मानक के करीब (1.5 गुना तक)'], yellow: ['Above government benchmark (1.5–2.5x)', 'सरकारी मानक से अधिक (1.5–2.5 गुना)'],
   red: ['Well above government benchmark (over 2.5x)', 'सरकारी मानक से काफ़ी अधिक (2.5 गुना से ज़्यादा)'], grey: ['No benchmark found', 'कोई मानक नहीं मिला'],
@@ -44,6 +43,7 @@ export default function BillCheck() {
   }
   const upd = (i: number, k: keyof Row, v: string) => setRows(rs => rs.map((r, j) => j !== i ? r : { ...r, [k]: k === 'description' ? v : Number(v) || 0 }))
   const qText = res?.questions?.join('\n') || ''
+  const COLS = { qty: hi ? 'मात्रा' : 'Qty', unit_price: hi ? 'दर ₹' : 'Rate ₹', amount: hi ? 'राशि ₹' : 'Amount ₹' }
   return <div className="space-y-5">
     <h1 className="text-2xl font-bold text-teal-900">{t('checkBill')}</h1>
     <p className="muted">{hi ? 'अस्पताल का कोटेशन या बिल डालें। हर लाइन को सरकारी CGHS दर से मिलाया जाएगा। बिल की तस्वीर सहेजी नहीं जाती।' : 'Add a hospital quote or bill. Each line is compared with the government CGHS rate. Your bill image is never stored.'}</p>
@@ -62,16 +62,18 @@ export default function BillCheck() {
       {raw && <details className="text-xs"><summary className="cursor-pointer text-teal-700">{hi ? 'OCR से पढ़ा गया टेक्स्ट' : 'Text read by OCR'}</summary><pre className="whitespace-pre-wrap bg-white p-2 rounded">{raw}</pre></details>}
       <div className="grid grid-cols-3 gap-2">
         <Select label={t('city')} value={ctx.city} onChange={v => setCtx({ ...ctx, city: v })} options={(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])} />
-        <Select label={t('category')} value={ctx.category} onChange={v => setCtx({ ...ctx, category: v })} options={(['private_non_nabh', 'private_nabh', 'government'] as const).map(c => [c, t(c)])} />
+        <Select label={t('category')} value={ctx.category} onChange={v => setCtx({ ...ctx, category: v })} options={(['private_non_nabh', 'private_nabh', 'private_unstated', 'government'] as const).map(c => [c, t(c)])} />
         <Select label={t('ward')} value={ctx.ward} onChange={v => setCtx({ ...ctx, ward: v })} options={(['general', 'semi_private', 'private'] as const).map(w => [w, t(w)])} />
       </div>
-      <ul className="space-y-2">{rows.map((r, i) => <li key={i} className="card p-3 space-y-2">
-        <div className="flex gap-2"><input aria-label="Description" className="field flex-1" value={r.description} onChange={e => upd(i, 'description', e.target.value)} placeholder={hi ? 'विवरण' : 'Description'} />
-          <button className="btn-ghost px-3" aria-label="Delete row" onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}><Icon name="trash" className="w-5 h-5" /></button></div>
-        <div className="grid grid-cols-3 gap-2 text-sm">
-          {(['qty', 'unit_price', 'amount'] as const).map(k => <label key={k}><span className="text-xs text-black/60">{{ qty: hi ? 'मात्रा' : 'Qty', unit_price: hi ? 'दर ₹' : 'Rate ₹', amount: hi ? 'राशि ₹' : 'Amount ₹' }[k]}</span>
-            <input className="field" type="number" inputMode="decimal" min={0} value={r[k]} onChange={e => upd(i, k, e.target.value)} /></label>)}
-        </div></li>)}</ul>
+      <div className="bg-white border border-rule rounded-xl">
+        <div className="grid grid-cols-[4rem_1fr_1fr_3rem] gap-2 px-3 pt-3 pb-1 text-xs font-semibold text-black/60 border-b border-rule">
+          <span>{COLS.qty}</span><span>{COLS.unit_price}</span><span>{COLS.amount}</span><span className="sr-only">{hi ? 'हटाएँ' : 'Delete'}</span></div>
+        <ul className="divide-y divide-rule">{rows.map((r, i) => <li key={i} className="px-3 py-3 space-y-2">
+          <input aria-label={`${hi ? 'विवरण' : 'Description'} ${i + 1}`} className="field font-semibold" value={r.description} onChange={e => upd(i, 'description', e.target.value)} placeholder={hi ? 'विवरण' : 'Description'} />
+          <div className="grid grid-cols-[4rem_1fr_1fr_3rem] gap-2">
+            {(['qty', 'unit_price', 'amount'] as const).map(k => <input key={k} aria-label={`${COLS[k]} ${i + 1}`} className="field num px-2" type="number" inputMode="decimal" min={0} value={r[k]} onChange={e => upd(i, k, e.target.value)} />)}
+            <button className="btn-ghost px-0" aria-label={`${hi ? 'पंक्ति हटाएँ' : 'Delete row'} ${i + 1}`} onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}><Icon name="trash" className="w-5 h-5" /></button>
+          </div></li>)}</ul></div>
       <div className="flex gap-2">
         <button className="btn-ghost flex-1" onClick={() => setRows([...rows, { description: '', qty: 1, unit_price: 0, amount: 0 }])}>+ {hi ? 'पंक्ति जोड़ें' : 'Add row'}</button>
         <label className="flex-1"><span className="sr-only">Stated total</span><input className="field" type="number" inputMode="decimal" placeholder={hi ? 'बिल का कुल ₹' : 'Bill total ₹'} value={stated} onChange={e => setStated(e.target.value)} /></label>
@@ -81,22 +83,25 @@ export default function BillCheck() {
     {!rows.length && !busy && <div className="card text-center muted py-6">{hi ? 'बिल डालें या नमूना बिल चुनें।' : 'Upload a bill or pick a sample to begin.'}</div>}
     {res && <section ref={resRef} className="space-y-3">
       <h2 className="text-xl font-bold text-teal-900">{hi ? '2. नतीजा' : '2. Result'}</h2>
-      <div className="grid grid-cols-4 gap-2 text-center">
-        {([['green', res.summary.green, 'bg-teal-100'], ['yellow', res.summary.yellow, 'bg-amber-100'], ['red', res.summary.red, 'bg-red-100'], ['grey', res.summary.no_benchmark, 'bg-sand']] as const).map(([k, n, c]) =>
-          <div key={k} className={`rounded-xl p-2 ${c}`}><div className="text-2xl font-bold">{n}</div><div className="text-[11px] leading-tight">{L(LABEL[k]).split('(')[0]}</div></div>)}
+      <div className="card space-y-3">
+        <div className="grid grid-cols-4 text-center divide-x divide-rule">
+          {([['green', res.summary.green, 'text-ok'], ['yellow', res.summary.yellow, 'text-high'], ['red', res.summary.red, 'text-alarm'], ['grey', res.summary.no_benchmark, 'text-black/55']] as const).map(([k, n, c]) =>
+            <div key={k} className="px-1"><div className={`num text-3xl font-bold ${c}`}>{n}</div><div className="text-[0.72rem] leading-tight text-black/65">{L(LABEL[k]).split('(')[0]}</div></div>)}
+        </div>
+        {res.summary.amount_above_benchmark > 0 && <p className="border-t border-rule pt-3">{hi ? 'पीली/लाल पंक्तियों में सरकारी दर से कुल अंतर' : 'Above the government rate on yellow and red lines'}: <b className="num text-lg">{inr(res.summary.amount_above_benchmark)}</b></p>}
+        {res.total_mismatch && <p className="font-semibold text-alarm">{hi ? 'जोड़ में अंतर' : 'Total mismatch'}: {hi ? 'बिल का कुल' : 'bill says'} <span className="num">{inr(res.stated_total)}</span>, {hi ? 'पंक्तियों का जोड़' : 'lines add to'} <span className="num">{inr(res.computed_total)}</span></p>}
+        <p className="text-sm text-black/65">{p(res, 'note')}</p>
       </div>
-      <div className="card bg-teal-50 border-teal-100 text-sm"><p>{p(res, 'note')}</p>
-        {res.summary.amount_above_benchmark > 0 && <p className="mt-1">{hi ? 'पीली/लाल पंक्तियों में सरकारी मानक से कुल अंतर' : 'Total difference from the government benchmark on yellow/red lines'}: <b>{inr(res.summary.amount_above_benchmark)}</b></p>}
-        {res.total_mismatch && <p className="mt-1 font-semibold text-red-800">{hi ? 'जोड़ में अंतर' : 'Total mismatch'}: {hi ? 'बिल का कुल' : 'bill says'} {inr(res.stated_total)}, {hi ? 'पंक्तियों का जोड़' : 'lines add to'} {inr(res.computed_total)}</p>}
-      </div>
-      <ul className="space-y-2">{res.rows.map((o: any) => <li key={o.index} className={`card border-l-[6px] ${COL[o.color]}`}>
-        <div className="flex justify-between gap-2"><b>{o.description}</b><b className="whitespace-nowrap">{inr(o.amount)}</b></div>
-        <p className="text-sm">{L(LABEL[o.color])}{o.ratio != null && <> · <b>{o.ratio}x</b></>}</p>
-        {o.benchmark != null && <p className="text-sm text-black/70">{hi ? 'दर' : 'Rate'} {inr(o.unit_price)} · {hi ? 'सरकारी मानक' : 'Govt benchmark'} {inr(o.benchmark)}{o.match?.is_package && ctx.ward !== 'semi_private' ? (hi ? ' (वार्ड नियम सहित)' : ' (ward rule applied)') : ''}</p>}
-        {o.match && <p className="text-xs text-black/55">CGHS: “{o.match.cghs_name}” · match {o.match_score}%</p>}
-        {o.package_component && <p className="text-xs text-black/55">{hi ? 'CGHS में इसकी अलग दर नहीं है; यह आमतौर पर पैकेज दर में शामिल होता है।' : 'CGHS has no separate rate for this; it is usually part of the package rate.'}</p>}
-        {o.match && <SourceLine source={o.match.source} date={o.match.date} confidence={o.match.confidence} />}
-        {o.flags.length > 0 && <div className="flex flex-wrap gap-1 mt-1">{o.flags.map((f: string) => <span key={f} className="chip bg-saffron-100 text-amber-900">{L(FLAG[f])}</span>)}</div>}
+      <ul className="bg-white border border-rule rounded-xl divide-y divide-rule">{res.rows.map((o: any) => <li key={o.index} className="p-4 space-y-1">
+        <div className="flex justify-between items-baseline gap-3"><p className="font-semibold leading-snug">{o.description}</p><p className="num font-bold text-lg whitespace-nowrap">{inr(o.amount)}</p></div>
+        {o.ratio != null && <BenchmarkBar ratio={o.ratio} color={o.color} />}
+        <p className="text-sm"><span className={`font-semibold ${({ green: 'text-ok', yellow: 'text-high', red: 'text-alarm' } as any)[o.color] || 'text-black/65'}`}>{L(LABEL[o.color])}</span>{o.ratio != null && <span className="num font-bold"> {o.ratio}×</span>}</p>
+        {o.benchmark != null && <p className="text-sm text-black/70">{hi ? 'दर' : 'Rate'} <span className="num">{inr(o.unit_price)}</span>, {hi ? 'सरकारी दर' : 'government rate'} <span className="num">{inr(o.benchmark)}</span>{o.match?.is_package && ctx.ward !== 'semi_private' ? (hi ? ' (वार्ड नियम सहित)' : ' (ward rule applied)') : ''}</p>}
+        {o.package_component && <p className="text-sm text-black/60">{hi ? 'CGHS में इसकी अलग दर नहीं है; यह आमतौर पर पैकेज दर में शामिल होता है।' : 'CGHS has no separate rate for this; it is usually part of the package rate.'}</p>}
+        {o.flags.length > 0 && <div className="flex flex-wrap gap-1.5 pt-1">{o.flags.map((f: string) => <span key={f} className="chip bg-saffron-100 text-teal-950 text-[0.8rem]">{L(FLAG[f])}</span>)}</div>}
+        {o.match && <details className="text-sm pt-1 group"><summary className="cursor-pointer text-teal-800 font-semibold min-h-8 inline-flex items-center">{hi ? 'स्रोत और मिलान' : 'Source and match'}</summary>
+          <p className="text-black/65 mt-1">CGHS: “{o.match.cghs_name}”, {hi ? 'मिलान' : 'match'} {o.match_score}%</p>
+          <SourceLine source={o.match.source} date={o.match.date} confidence={o.match.confidence} /></details>}
       </li>)}</ul>
       {res.questions.length > 0 && <div className="card space-y-2">
         <h3 className="font-bold text-teal-900">{hi ? 'अस्पताल से पूछने के लिए विनम्र सवाल' : 'Polite questions to ask the hospital'}</h3>
