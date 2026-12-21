@@ -7,7 +7,7 @@ function Fit({ pts }: { pts: [number, number][] }) {
   useEffect(() => { if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 12, animate: false }) }, [JSON.stringify(pts)])
   return null
 }
-const col: Record<string, string> = { government: '#0f4c4a', private_nabh: '#e8890c', private_non_nabh: '#5a9e98', private_unstated: '#b5651d' }
+export const CAT_COLOR: Record<string, string> = { government: '#0f4c4a', private_nabh: '#e8890c', private_non_nabh: '#5a9e98', private_unstated: '#b5651d' }
 export default function HospitalMap({ hospitals, home, selected = [] }: { hospitals: any[]; home?: any; selected?: string[] }) {
   const { t } = useI18n()
   const pts: [number, number][] = hospitals.map(h => [h.lat, h.lon])
@@ -18,7 +18,7 @@ export default function HospitalMap({ hospitals, home, selected = [] }: { hospit
       <Fit pts={pts} />
       {home && <CircleMarker center={[home.lat, home.lon]} radius={9} pathOptions={{ color: '#1d2a2a', fillColor: '#fff', fillOpacity: 1, weight: 3 }}><Popup>{t('homeCity')}</Popup></CircleMarker>}
       {hospitals.map(h => <CircleMarker key={h.id} center={[h.lat, h.lon]} radius={selected.includes(h.id) ? 11 : 7}
-        pathOptions={{ color: selected.includes(h.id) ? '#1d2a2a' : '#fff', weight: 2, fillColor: col[h.category] || '#888', fillOpacity: 0.95 }}>
+        pathOptions={{ color: selected.includes(h.id) ? '#1d2a2a' : '#fff', weight: 2, fillColor: CAT_COLOR[h.category] || '#8a8a8a', fillOpacity: 0.95 }}>
         <Popup><b>{h.name}</b><br />{t(h.category as any) || h.category}<br />{h.emergency_24x7 === 'yes' ? '24x7 emergency' : ''}</Popup>
       </CircleMarker>)}
     </MapContainer>
