@@ -43,8 +43,19 @@ def _index(key: tuple):
     vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4)).fit(names)
     return vec, vec.transform(names)
 
-def _scored(desc: str, cand: list[dict]) -> list[tuple[float, dict]]:
-    """TF-IDF shortlist, then RapidFuzz rerank. Returns (score, row) pairs, best first."""
+def read_as(desc: str) -> list[dict]:
+    """Abbreviations we expanded in the bill text, shown to the user ("CBC" read as "complete blood count")."""
+    low = desc.lower().replace("x-ray", "x ray")
+    out = []
+    for k, v in ABBR.items():
+        for m in re.finditer(k, low):
+            exp = re.sub(k, v, m.group(0)).strip()
+            if exp and exp != m.group(0) and {"from": m.group(0), "to": exp} not in out:
+                out.append({"from": m.group(0), "to": exp})
+    return out[:4]
+
+def _scored(desc: str, cand: list[dict]) -> list[tuple[float, dict, dict]]:
+    """TF-IDF shortlist, then RapidFuzz rerank. Returns (score, row, parts) best first; parts explains the score."""
     vec, M = _index(tuple(c["name"] for c in cand))
     q = " ".join(dict.fromkeys(normalize(desc).split()))  # de-duplicate tokens after abbreviation expansion
     qt = set(q.split())
@@ -56,11 +67,14 @@ def _scored(desc: str, cand: list[dict]) -> list[tuple[float, dict]]:
         f = max(fuzz.token_set_ratio(q, name), fuzz.partial_ratio(q, name) * 0.9)
         extra = [t for t in set(core.split()) - qt if t not in GENERIC and len(t) > 1]
         mods = [t for t in set(name.split()) - qt if t in MODIFIERS]
-        s = 0.45 * sims[i] * 100 + 0.55 * f - 1.5 * min(len(extra), 8) - 12 * len(mods)
-        s += 8 if any(rx.search(q) and cand[i].get("specialty") == sp for rx, sp in SPEC_HINT) else 0
-        if "contrast" not in qt and re.search(r"\bwith contrast", name):
-            s -= 6  # plain scan unless contrast is mentioned
-        out.append((s, cand[i]))
+        bonus = 8 if any(rx.search(q) and cand[i].get("specialty") == sp for rx, sp in SPEC_HINT) else 0
+        contrast = -6 if "contrast" not in qt and re.search(r"\bwith contrast", name) else 0  # plain scan unless contrast is mentioned
+        parts = {"text_similarity": 0.45 * sims[i] * 100, "spelling_similarity": 0.55 * f, "extra_words": -1.5 * min(len(extra), 8),
+                 "variant_words": -12 * len(mods) + contrast, "type_bonus": bonus}
+        s = sum(parts.values())
+        info = {"parts": {k: int(round(float(v))) for k, v in parts.items()}, "shared_words": sorted(qt & set(name.split()) - GENERIC)[:8],
+                "extra_words_list": sorted(extra)[:6], "variant_words_list": sorted(mods) + (["with contrast"] if contrast else [])}
+        out.append((s, cand[i], info))
     return sorted(out, key=lambda t: -t[0])  # stable: ties keep shortlist order
 
 def candidates(desc: str, rates: list[dict], tier: str, k: int = 5) -> list[dict]:
@@ -68,17 +82,24 @@ def candidates(desc: str, rates: list[dict], tier: str, k: int = 5) -> list[dict
     cand = [r for r in rates if r["tier"] == tier]
     if not cand or not desc.strip():
         return []
-    return [{"score": round(s), **r} for s, r in _scored(desc, cand)[:k]]
+    return [{"score": round(s), **r} for s, r, _ in _scored(desc, cand)[:k]]
 
 def match(desc: str, rates: list[dict], tier: str, min_score: float) -> dict:
+    """Best CGHS row, or none if below min_score. 'why' explains the decision in plain parts (no AI)."""
     cand = [r for r in rates if r["tier"] == tier]
     if not cand or not desc.strip():
-        return {"row": None, "score": 0}
+        return {"row": None, "score": 0, "why": {"kind": "empty"}}
     scored = _scored(desc, cand)
-    best_s, best = scored[0] if scored and scored[0][0] > 0 else (0.0, None)
+    best_s, best, info = scored[0] if scored and scored[0][0] > 0 else (0.0, None, {})
+    alts = [{"code": r["code"], "name": r["name"], "score": int(round(float(sc)))} for sc, r, _ in scored[1:4] if r is not best][:2]
+    why = {"kind": "matched" if best is not None and best_s >= min_score else "below_threshold", "score": int(round(float(best_s))), "min_score": round(min_score),
+           "read_as": read_as(desc), **info, "alternatives": alts,
+           "close_call": bool(alts) and bool(float(best_s) - alts[0]["score"] <= 3)}  # runner-up almost as good: tell the user to check
+    if best is not None and best_s < min_score:
+        why["closest"] = {"code": best["code"], "name": best["name"]}
     if best_s < min_score:
-        return {"row": None, "score": round(best_s)}
-    return {"row": best, "score": round(best_s)}
+        return {"row": None, "score": round(best_s), "why": why}
+    return {"row": best, "score": round(best_s), "why": why}
 
 def is_package_component(desc: str) -> bool:
     return bool(IN_PACKAGE.search(desc)) and not re.search(r"(?i)\b(icu|ccu|hdu|picu|nicu|micu)\b", desc)
@@ -108,7 +129,12 @@ def check_bill(rows: list[dict], tier: str, category: str, ward: str, rates: lis
         # CGHS has no standalone rate for room, nursing, OT, surgeon, anaesthesia, diet, medicines (they sit inside package rates;
         # ICU is the exception). Fuzzy-matching them would find unrelated rows, so we do not try.
         package_component = is_package_component(desc)
-        m = match(desc, rates, tier, min_score) if "vague" not in flags and not package_component else {"row": None, "score": 0}
+        if "vague" in flags:
+            m = {"row": None, "score": 0, "why": {"kind": "vague"}}
+        elif package_component:
+            m = {"row": None, "score": 0, "why": {"kind": "package_component"}}
+        else:
+            m = match(desc, rates, tier, min_score)
         row = m["row"]; bench = ratio = None; src = None
         if row is not None:
             b = row.get("nabh_rate") if base == "nabh" else row.get("non_nabh_rate")
@@ -122,7 +148,7 @@ def check_bill(rows: list[dict], tier: str, category: str, ward: str, rates: lis
                    "is_package": is_proc}
         out.append({"index": idx, "description": desc, "qty": qty, "unit_price": unit, "amount": amount, "match_score": m["score"],
                     "benchmark": bench, "ratio": ratio, "color": color(ratio, th["green_max"], th["yellow_max"]), "flags": flags,
-                    "match": src, "no_benchmark": row is None, "package_component": package_component})
+                    "match": src, "no_benchmark": row is None, "package_component": package_component, "why": m["why"]})
     has_package = any(o["match"] and o["match"]["is_package"] for o in out)
     if has_package:
         for o in out:

@@ -62,3 +62,19 @@ def test_candidates_returns_best_first_and_matches_the_matcher():
     c = candidates("CBC", rates, "Y")
     assert c[0]["code"] == "LB012" and c[0]["score"] >= c[-1]["score"]
     assert match("CBC", rates, "Y", 0)["row"]["code"] == "LB012"
+
+def test_match_explains_its_decision():
+    from app.services.bill_match import match
+    rates = [{"tier": "Y", "code": "LB012", "name": "Complete Haemogram/CBC", "specialty": "laboratory", "non_nabh_rate": 230.0, "nabh_rate": 265.0},
+             {"tier": "Y", "code": "LB013", "name": "Platelet Count", "specialty": "laboratory", "non_nabh_rate": 77.0, "nabh_rate": 88.0}]
+    w = match("CBC", rates, "Y", 0)["why"]
+    assert w["kind"] == "matched" and {"from": "cbc", "to": "complete blood count"} in w["read_as"]
+    assert "cbc" in w["shared_words"] and abs(sum(w["parts"].values()) - w["score"]) <= 3
+    assert w["alternatives"][0]["code"] == "LB013"
+    assert match("CBC", rates, "Y", 999)["why"]["kind"] == "below_threshold"
+
+def test_bill_rows_say_why_there_is_no_benchmark(client):
+    rows = [{"description": "Miscellaneous charges", "qty": 1, "unit_price": 500, "amount": 500},
+            {"description": "Nursing charges", "qty": 1, "unit_price": 900, "amount": 900}]
+    r = client.post("/api/bill/check", json={"rows": rows, "city": "bhopal", "category": "private_non_nabh", "ward": "general", "lang": "en"}).json()
+    assert [o["why"]["kind"] for o in r["rows"]] == ["vague", "package_component"]

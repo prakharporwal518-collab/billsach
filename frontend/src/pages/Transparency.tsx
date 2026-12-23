@@ -39,10 +39,10 @@ export default function Transparency() {
     ['Hospitals and cost', 'Costs come from fixed, tested formulas. The AI never creates a price.']]
   const facts: [string, string][] = hi ? [
     ['LLM (Gemini)', 'चालू हो तो केवल हमारे तथ्यों को आसान भाषा में कहता है। नया अंक जोड़ने वाला जवाब रद्द होता है। बिना key के पूरा ऐप चलता है।'],
-    ['Bill Check', 'OCR (Tesseract eng+hin), फिर आप पंक्तियाँ सुधारें, फिर TF-IDF + RapidFuzz से CGHS सूची से मिलान। कमज़ोर मिलान पर "कोई मानक नहीं मिला"।'],
+    ['Bill Check', 'OCR (Tesseract eng+hin), फिर आप पंक्तियाँ सुधारें, फिर TF-IDF + RapidFuzz से CGHS सूची से मिलान। कमज़ोर मिलान पर "कोई मानक नहीं मिला"। हर पंक्ति पर "यह मिलान क्यों?" में स्कोर का पूरा हिसाब दिखता है।'],
     ['निजता', 'बिल की तस्वीर सहेजी नहीं जाती। LLM को भेजने से पहले नाम, फ़ोन, ID छिपाए जाते हैं।']]
     : [['LLM (Gemini)', 'When enabled, it only rephrases facts from our API. Any reply that adds a new number is rejected. The whole app works without a key.'],
-    ['Bill Check', 'OCR (Tesseract eng+hin), then you correct the rows, then TF-IDF + RapidFuzz matching to the CGHS list. A weak match shows "No benchmark found".'],
+    ['Bill Check', 'OCR (Tesseract eng+hin), then you correct the rows, then TF-IDF + RapidFuzz matching to the CGHS list. A weak match shows "No benchmark found". Every line has a "Why this match?" panel with the full score breakdown.'],
     ['Privacy', 'Bill images are never stored. Names, phones and IDs are masked before any LLM call.']]
   return <div className="space-y-6">
     <PageHero icon="info" title={<>{hi ? 'AI पारदर्शिता' : 'AI transparency'}</>} sub={<>{hi ? 'आपकी बात किस क्रम में जाँची जाती है, और हमारा मॉडल कितना सही है।' : 'The order in which we handle what you type, and how accurate our model really is.'}</>} />
