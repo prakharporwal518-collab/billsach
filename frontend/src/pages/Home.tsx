@@ -55,7 +55,7 @@ export default function Home() {
     ['/assistant', 'chat', hi ? 'हिंदी और English' : 'Hindi and English', hi ? 'अपनी भाषा में लिखें या बोलें। सही विभाग का सुझाव मिलेगा।' : 'Type or speak in your language and get the right department.'],
   ]
   return <div className="space-y-8 md:space-y-12">
-    {soon.length > 0 && <Link to="/planner" className="card block bg-saffron-100 border-saffron/40" role="status">
+    {soon.length > 0 && <Link to="/planner" className="card block tap bg-saffron-100 border-saffron/40" role="status">
       <p className="font-bold flex items-center gap-2"><Icon name="cal" />{hi ? 'रिमाइंडर' : 'Reminder'}</p>
       {soon.map(r => <p key={r.id} className="text-sm">{new Date(r.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}: {r.title}</p>)}</Link>}
 
@@ -88,7 +88,7 @@ export default function Home() {
     <section aria-labelledby="what" className="space-y-4">
       <h2 id="what" className="sr-only">{hi ? 'BillSach क्या करता है' : 'What BillSach does'}</h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{features.map(([to, icon, title, body]) =>
-        <li key={to}><Link to={to} className="card h-full flex gap-4 items-start hover:border-teal-700/40 transition-colors">
+        <li key={to}><Link to={to} className="card tap h-full flex gap-4 items-start hover:border-teal-700/40">
           <span className="w-12 h-12 rounded-full bg-teal-50 text-teal-800 grid place-items-center shrink-0"><Icon name={icon} /></span>
           <span><span className="block font-bold text-lg text-teal-900">{title}</span><span className="block text-black/65">{body}</span></span></Link></li>)}</ul>
     </section>

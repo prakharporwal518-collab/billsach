@@ -12,6 +12,6 @@ export function More({ label, children, className, triggerClassName, defaultOpen
       <span className="flex-1">{label}</span>
       <ChevronDownIcon aria-hidden className="size-5 shrink-0 transition-transform group-data-[state=open]/more:rotate-180" />
     </CollapsibleTrigger>
-    <CollapsibleContent className="data-open:animate-in data-open:fade-in-0">{children}</CollapsibleContent>
+    <CollapsibleContent>{children}</CollapsibleContent>
   </Collapsible>
 }
