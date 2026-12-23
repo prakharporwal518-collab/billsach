@@ -5,6 +5,7 @@ import { useI18n } from '../lib/i18n'
 import { inr } from '../lib/format'
 import { BenchmarkBar, ErrorBox, Icon, Loading, Select, SourceLine, useMeta , PageHero } from '../components/ui'
 import { More } from '@/components/ui/more'
+import { SpeakButton, ShareButtons, SITE } from '../components/share'
 import { Badge } from '@/components/ui/badge'
 
 type Row = { description: string; qty: number; unit_price: number; amount: number }
@@ -24,7 +25,6 @@ export default function BillCheck() {
   const [rows, setRows] = useState<Row[]>([]), [ctx, setCtx] = useState({ city: 'bhopal', category: 'private_non_nabh', ward: 'semi_private' })
   const [stated, setStated] = useState<string>(''), [sample, setSample] = useState<any>(null)
   const [busy, setBusy] = useState(''), [err, setErr] = useState<any>(null), [res, setRes] = useState<any>(null), [raw, setRaw] = useState('')
-  const [copied, setCopied] = useState(false)
   const resRef = useRef<HTMLDivElement>(null)
   useEffect(() => { api('/api/bill/samples').then(setSamples).catch(() => {}) }, [])
   const loadSample = (b: any) => { setSample(b); setRows(b.rows); setCtx({ city: b.city, category: b.category, ward: b.ward }); setStated(String(b.stated_total)); setRes(null); setRaw('') }
@@ -45,6 +45,33 @@ export default function BillCheck() {
   }
   const upd = (i: number, k: keyof Row, v: string) => setRows(rs => rs.map((r, j) => j !== i ? r : { ...r, [k]: k === 'description' ? v : Number(v) || 0 }))
   const qText = res?.questions?.join('\n') || ''
+  // Shareable report: only line items and rates (no patient or hospital names), wording rules kept, link back.
+  const cityName = (meta?.cities || []).find((c: any) => c.id === ctx.city)
+  const flagged = res ? res.rows.filter((o: any) => o.color === 'yellow' || o.color === 'red' || o.flags.length) : []
+  const lineText = (o: any) => `• ${o.description}: ${inr(o.amount)}` + (o.ratio != null ? (hi ? `, सरकारी दर का ${o.ratio} गुना (CGHS ${inr(o.benchmark)})` : `, ${o.ratio}× the government rate (CGHS ${inr(o.benchmark)})`) : '')
+    + (o.flags.length ? ` [${o.flags.map((f: string) => L(FLAG[f])).join(', ')}]` : '')
+  const report = !res ? '' : (hi ? [
+    'BillSach बिल जाँच (सांकेतिक अनुमान)', cityName ? `शहर: ${p(cityName, 'name')}` : '',
+    `${res.rows.length} पंक्तियाँ जाँचीं: ${res.summary.green} मानक के करीब, ${res.summary.yellow} सरकारी मानक से अधिक, ${res.summary.red} काफ़ी अधिक, ${res.summary.no_benchmark} का कोई मानक नहीं।`,
+    res.summary.amount_above_benchmark > 0 ? `पीली/लाल पंक्तियों में सरकारी दर से कुल अंतर: ${inr(res.summary.amount_above_benchmark)}` : '',
+    res.total_mismatch ? `जोड़ में अंतर: बिल का कुल ${inr(res.stated_total)}, पंक्तियों का जोड़ ${inr(res.computed_total)}` : '',
+    flagged.length ? '\nपूछने लायक पंक्तियाँ:\n' + flagged.map(lineText).join('\n') : '',
+    res.questions.length ? '\nअस्पताल से पूछने के विनम्र सवाल BillSach में देखें।' : '',
+    '\nनिजी अस्पताल कानूनी रूप से सरकारी दर से अधिक ले सकते हैं। यह अंतिम कीमत नहीं है।', `अपना बिल जाँचें: ${SITE}/bill`]
+  : [
+    'BillSach bill check (indicative estimate)', cityName ? `City: ${p(cityName, 'name')}` : '',
+    `${res.rows.length} lines checked: ${res.summary.green} close to benchmark, ${res.summary.yellow} above government benchmark, ${res.summary.red} well above, ${res.summary.no_benchmark} with no benchmark.`,
+    res.summary.amount_above_benchmark > 0 ? `Above the government rate on yellow and red lines: ${inr(res.summary.amount_above_benchmark)}` : '',
+    res.total_mismatch ? `Total mismatch: bill says ${inr(res.stated_total)}, lines add to ${inr(res.computed_total)}` : '',
+    flagged.length ? '\nLines worth asking about:\n' + flagged.map(lineText).join('\n') : '',
+    res.questions.length ? '\nPolite questions to ask the hospital are in BillSach.' : '',
+    '\nPrivate hospitals may legally charge more than the government rate. This is not a final price.', `Check your bill: ${SITE}/bill`]).filter(Boolean).join('\n')
+  // What "Listen" reads: the short summary, then only the lines above the benchmark (the full list is too long to hear).
+  const above = flagged.filter((o: any) => o.ratio != null && (o.color === 'yellow' || o.color === 'red'))
+  const otherAsk = flagged.length - above.length
+  const spoken = !res ? '' : (hi
+    ? `आपके बिल में ${res.rows.length} पंक्तियाँ हैं। ${res.summary.green} सरकारी मानक के करीब हैं, ${res.summary.yellow} मानक से अधिक हैं, और ${res.summary.red} काफ़ी अधिक हैं। ` + (res.summary.amount_above_benchmark > 0 ? `इन पंक्तियों में सरकारी दर से कुल ${inr(res.summary.amount_above_benchmark)} का अंतर है। ` : '') + (above.length ? 'सरकारी दर से अधिक पंक्तियाँ: ' + above.map((o: any) => `${o.description}, ${o.ratio}×`).join('। ') + '। ' : '') + (otherAsk > 0 ? `${otherAsk} और पंक्तियों के बारे में पूछना ठीक रहेगा, जैसे पैकेज में शामिल या अस्पष्ट शुल्क। ` : '') + 'निजी अस्पताल कानूनी रूप से अधिक ले सकते हैं। यह अंतिम कीमत नहीं है।'
+    : `Your bill has ${res.rows.length} lines. ${res.summary.green} are close to the government benchmark, ${res.summary.yellow} are above it, and ${res.summary.red} are well above it. ` + (res.summary.amount_above_benchmark > 0 ? `Together these lines are ${inr(res.summary.amount_above_benchmark)} above the government rate. ` : '') + (above.length ? 'Lines above the government rate: ' + above.map((o: any) => `${o.description}, ${o.ratio}×`).join('. ') + '. ' : '') + (otherAsk > 0 ? `${otherAsk} more lines are worth asking about, such as charges that may be in the package or are vague. ` : '') + 'Private hospitals may legally charge more. This is not a final price.')
   const COLS = { qty: hi ? 'मात्रा' : 'Qty', unit_price: hi ? 'दर ₹' : 'Rate ₹', amount: hi ? 'राशि ₹' : 'Amount ₹' }
   return <div className="space-y-5">
     <PageHero icon="bill" kicker={hi ? 'बिल की तस्वीर कभी सहेजी नहीं जाती' : 'Bill images are never stored'} title={<>{t('checkBill')}</>} sub={<>{hi ? 'अस्पताल का कोटेशन या बिल डालें। हर लाइन को सरकारी CGHS दर से मिलाया जाएगा। बिल की तस्वीर सहेजी नहीं जाती।' : 'Add a hospital quote or bill. Each line is compared with the government CGHS rate. Your bill image is never stored.'}</>} />
@@ -102,6 +129,11 @@ export default function BillCheck() {
         {res.summary.amount_above_benchmark > 0 && <p className="border-t border-rule pt-3">{hi ? 'पीली/लाल पंक्तियों में सरकारी दर से कुल अंतर' : 'Above the government rate on yellow and red lines'}: <b className="num text-lg">{inr(res.summary.amount_above_benchmark)}</b></p>}
         {res.total_mismatch && <p className="font-semibold text-alarm">{hi ? 'जोड़ में अंतर' : 'Total mismatch'}: {hi ? 'बिल का कुल' : 'bill says'} <span className="num">{inr(res.stated_total)}</span>, {hi ? 'पंक्तियों का जोड़' : 'lines add to'} <span className="num">{inr(res.computed_total)}</span></p>}
         <p className="text-sm text-black/65">{p(res, 'note')}</p>
+        <div className="border-t border-rule pt-3 space-y-2">
+          <SpeakButton text={spoken} hi={hi} className="w-full" />
+          <ShareButtons text={report} hi={hi} />
+          <p className="text-xs text-black/55">{hi ? 'रिपोर्ट में केवल बिल की पंक्तियाँ और दरें होती हैं, कोई नाम नहीं।' : 'The report has only bill lines and rates, no names.'}</p>
+        </div>
       </div>
       <ul className="bg-white border border-rule rounded-xl divide-y divide-rule">{res.rows.map((o: any) => <li key={o.index} className="p-4 space-y-1">
         <div className="flex justify-between items-baseline gap-3"><p className="font-semibold leading-snug">{o.description}</p><p className="num font-bold text-lg whitespace-nowrap">{inr(o.amount)}</p></div>
@@ -119,10 +151,8 @@ export default function BillCheck() {
         <p className="text-sm">{res.questions[0]}</p>
         <ol className="list-decimal pl-5 space-y-1 text-sm">{res.questions.slice(1, -1).map((q: string, i: number) => <li key={i}>{q}</li>)}</ol>
         <p className="text-sm">{res.questions[res.questions.length - 1]}</p>
-        <div className="grid grid-cols-2 gap-2">
-          <button className="btn-primary" onClick={() => { navigator.clipboard?.writeText(qText); setCopied(true); setTimeout(() => setCopied(false), 2000) }}>{copied ? (hi ? 'कॉपी हो गया' : 'Copied') : (hi ? 'कॉपी करें' : 'Copy')}</button>
-          <a className="btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(qText)}`} target="_blank" rel="noreferrer">WhatsApp</a>
-        </div>
+        <SpeakButton text={qText} hi={hi} className="w-full" />
+        <ShareButtons text={qText} hi={hi} />
       </div>}
       <p className="text-xs text-black/55">{t('privateNote')}</p>
       <Link to="/planner" className="btn-ghost w-full">{hi ? 'खर्च अपनी योजना में दर्ज करें' : 'Record these expenses in my plan'}</Link>
