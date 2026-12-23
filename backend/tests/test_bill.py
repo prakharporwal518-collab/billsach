@@ -49,3 +49,16 @@ def test_package_components_not_fuzzy_matched():
     res = check_bill([row("Room rent private", 4, 4500, 18000), row("ICU charges", 1, 6000, 6000)], "Y", "private_nabh", "private", R2, A, None)
     assert res["rows"][0]["no_benchmark"] and res["rows"][0]["package_component"]
     assert not res["rows"][1]["package_component"]
+
+def test_parse_rows_keeps_items_that_start_with_total_but_skips_total_lines():
+    from app.services.ocr import parse_rows
+    text = "Total Knee Replacement (TKR) package 1 185000 185000\nTotal thyroidectomy 1 40000 40000\nTotal 3,21,000\nSub Total: 3,21,000\nTotal amount payable Rs 5,000\nNet total 4500\nCBC 1 450 450"
+    assert [r["description"] for r in parse_rows(text)] == ["Total Knee Replacement (TKR) package", "Total thyroidectomy", "CBC"]
+
+def test_candidates_returns_best_first_and_matches_the_matcher():
+    from app.services.bill_match import candidates, match
+    rates = [{"tier": "Y", "code": "LB012", "name": "Complete Haemogram/CBC", "specialty": "", "non_nabh_rate": 230.0, "nabh_rate": 265.0},
+             {"tier": "Y", "code": "LB013", "name": "Platelet Count", "specialty": "", "non_nabh_rate": 77.0, "nabh_rate": 88.0}]
+    c = candidates("CBC", rates, "Y")
+    assert c[0]["code"] == "LB012" and c[0]["score"] >= c[-1]["score"]
+    assert match("CBC", rates, "Y", 0)["row"]["code"] == "LB012"

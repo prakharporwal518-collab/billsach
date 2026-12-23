@@ -39,7 +39,7 @@ def main():
                "test_templates": sorted(set(g[te].tolist())), "synthetic_test": res,
                "per_class_f1": {k: round(v["f1-score"], 3) for k, v in classification_report(y[te], pred, output_dict=True).items() if k in labels},
                "labels": labels, "confusion_matrix": confusion_matrix(y[te], pred, labels=labels).tolist(),
-               "caveat": "Keyword lists were written by us with knowledge of the symptom vocabulary, so the keyword baseline is optimistic. Synthetic, template-generated data. Real-world accuracy is unknown until the handwritten test set is filled."}
+               "caveat": "Keyword lists were written by us with knowledge of the symptom vocabulary, so the keyword baseline is optimistic. Synthetic, template-generated data. Real-world accuracy: see the real-people test set below."}
     # Harder, more honest check: hold out whole symptom phrases (index-aligned across languages), unseen templates too.
     pg = np.array([r["phrase_group"] for r in rows])
     held = {p for p in set(pg) if int(p.split("|")[1]) % 3 == 0}
@@ -48,16 +48,13 @@ def main():
     m2 = build().fit(X[mask_tr], y[mask_tr])
     metrics["unseen_phrases_test"], _ = evaluate(m2, list(X[mask_te]), list(y[mask_te]))
     metrics["unseen_phrases_note"] = "Train and test share NO symptom phrase and NO template: closest proxy for new wording."
-    hw = load(HERE / "handwritten_test.csv")
-    hw = [r for r in hw if r.get("text") and r.get("specialty")]
-    if hw:
-        metrics["handwritten_test"], _ = evaluate(m, [r["text"] for r in hw], [r["specialty"] for r in hw])
-    else:
-        metrics["handwritten_test"] = "empty — fill ml/handwritten_test.csv (text,specialty,lang) and re-run"
+    metrics["handwritten_test"] = "see ml/real_metrics.json (python ml/eval_real.py): real people's sentences, scored on the deployed model"
     final = build().fit(X, y)  # deploy model uses all synthetic data
     joblib.dump(final, HERE / "model.joblib")
     (HERE / "metrics.json").write_text(json.dumps(metrics, indent=1, ensure_ascii=False))
-    print(json.dumps({k: metrics[k] for k in ("synthetic_test", "unseen_phrases_test", "handwritten_test")}, indent=1))
+    print(json.dumps({k: metrics[k] for k in ("synthetic_test", "unseen_phrases_test")}, indent=1))
+    import eval_real
+    eval_real.main(HERE / "handwritten_test.csv")  # re-score real sentences on the newly deployed model
 
 if __name__ == "__main__":
     main()

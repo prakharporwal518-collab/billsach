@@ -90,5 +90,35 @@ export default function Admin() {
             title={'Delete ' + h.name + '?'} body="It disappears from search, ranking and maps until the data files are reloaded."
             onConfirm={() => api(`/api/admin/hospitals/${h.id}`, { method: 'DELETE' }).then(() => ok('Hospital deleted')).catch(setErr)}>Delete</ConfirmButton></span></li>)}</ul>
     </section>
+    <ResearchAdmin />
   </div>
+}
+
+// Real people's test sentences from /help-test. Export as ml/handwritten_test.csv, then run: python ml/eval_real.py
+function ResearchAdmin() {
+  const [d, setD] = useState<any>(null), [err, setErr] = useState<any>(null)
+  const load = () => api('/api/admin/research').then(setD).catch(setErr)
+  useEffect(() => { load() }, [])
+  const download = async () => {
+    try {
+      const csv = await api<string>('/api/admin/research.csv')
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+      const a = document.createElement('a'); a.href = url; a.download = 'handwritten_test.csv'; a.click(); URL.revokeObjectURL(url)
+    } catch (e) { setErr(e) }
+  }
+  return <section className="space-y-3" aria-labelledby="research">
+    <div className="flex justify-between items-end gap-3 flex-wrap">
+      <div><h2 id="research" className="text-xl font-bold text-teal-900">Real-world test answers {d && <span className="num text-black/55 font-normal">{d.total}</span>}</h2>
+        <p className="muted">From the public <a className="underline" href="/help-test">/help-test</a> page. Delete anything that looks wrong, then download and run <code>python ml/eval_real.py</code>.</p></div>
+      <button className="btn-ghost" onClick={download} disabled={!d?.total}>Download CSV</button>
+    </div>
+    {err && <ErrorBox error={err} />}
+    {d && d.total > 0 && <p className="text-sm text-black/70 num">AI agreed with people on {d.model_agrees} of {d.total} ({Math.round(100 * d.model_agrees / d.total)}%, before any cleaning) · Hindi {d.by_lang.hi} · English {d.by_lang.en} · Hinglish {d.by_lang.hinglish}</p>}
+    {d && <ul className="card p-0 divide-y divide-rule">{d.rows.slice(0, 30).map((r: any) => <li key={r.id} className="px-4 py-3 flex gap-3 justify-between items-start">
+      <div className="min-w-0"><p className="break-words">{r.text}</p>
+        <p className="text-xs text-black/55">{r.lang} · said <b>{r.specialty}</b> · AI <b className={r.model_guess === r.specialty ? 'text-ok' : 'text-high'}>{r.model_guess}</b></p></div>
+      <ConfirmButton className="min-h-11 px-3 font-semibold text-alarm underline shrink-0" label="Delete this answer" cancelLabel="Cancel" confirmLabel="Delete answer"
+        title="Delete this answer?" body="It is removed from the test set for good." onConfirm={() => api(`/api/admin/research/${r.id}`, { method: 'DELETE' }).then(() => { toast.success('Answer deleted'); load() }).catch(setErr)}>Delete</ConfirmButton>
+    </li>)}{d.total === 0 && <li className="px-4 py-3 muted">No answers yet. Share the /help-test link with friends and family.</li>}</ul>}
+  </section>
 }

@@ -10,3 +10,4 @@ data/raw/*.pdf
 data/raw/*.csv
 !data/raw/.gitkeep
 e2e-failure.png
+data/private/

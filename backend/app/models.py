@@ -116,3 +116,16 @@ class Reminder(Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     kind: Mapped[str] = mapped_column(String(20), default="appointment")
     note: Mapped[str] = mapped_column(Text, default="")
+
+class ResearchSample(Base):
+    """An anonymous, consented sentence for measuring real-world accuracy. Never used for training.
+    label = the department the person actually visited, chosen by them (not our model's guess)."""
+    __tablename__ = "research_samples"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str] = mapped_column(Text)           # masked before saving
+    specialty: Mapped[str] = mapped_column(String(40))
+    lang: Mapped[str] = mapped_column(String(10))
+    model_guess: Mapped[str] = mapped_column(String(40), default="")
+    model_sure: Mapped[bool] = mapped_column(Boolean, default=False)
+    consent_version: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
