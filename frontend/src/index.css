@@ -60,6 +60,26 @@ h1 { font-weight: 700; }
 @keyframes bs-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .bs-grow { transform-origin: left; animation: bs-grow .7s cubic-bezier(.2,.7,.2,1) both; }
 .bs-delay { animation-delay: .55s; }
+/* Small, purposeful motion (all switched off by prefers-reduced-motion above). */
+/* Bill Check result bars: quicker than the hero, staggered a little per line. */
+.bs-fast { animation-duration: .4s; }
+.bs-fast.bs-delay { animation-delay: .3s; }
+/* The result appears: a short rise so the eye lands on it. */
+@keyframes bs-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.bs-rise { animation: bs-rise .3s ease-out both; }
+/* Tappable cards lift on hover and press in on tap, so a tap on a phone visibly registers. */
+.tap { transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease; }
+.tap:hover { box-shadow: 0 1px 2px rgb(15 61 62 / .06), 0 6px 18px -6px rgb(15 61 62 / .18); }
+.tap:active { transform: scale(.985); }
+/* "Show more" panels open and close smoothly instead of jumping. */
+@keyframes bs-open { from { height: 0; opacity: 0; } to { height: var(--radix-collapsible-content-height); opacity: 1; } }
+@keyframes bs-close { from { height: var(--radix-collapsible-content-height); opacity: 1; } to { height: 0; opacity: 0; } }
+[data-slot=collapsible-content] { overflow: hidden; }
+[data-slot=collapsible-content][data-state=open] { animation: bs-open .25s ease-out; }
+[data-slot=collapsible-content][data-state=closed] { animation: bs-close .2s ease-in; }
+/* Loading placeholder: a soft light sweep instead of a blank screen. */
+@keyframes bs-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.shimmer { background: linear-gradient(90deg, var(--color-sand) 30%, #fbf8f1 50%, var(--color-sand) 70%) 0 0 / 200% 100%; animation: bs-shimmer 1.4s linear infinite; }
 /* A printed bill slip: white paper with a torn top edge. */
 .receipt { position: relative; background: #fff; border: 1px solid var(--color-rule); border-top: 0; border-radius: 0 0 12px 12px; padding: 1.25rem 1rem 1rem; margin-top: 10px; }
 .receipt::before { content: ""; position: absolute; left: -1px; right: -1px; top: -9px; height: 10px;

@@ -34,6 +34,18 @@ export function Loading({ label }: { label?: string }) {
   const { t } = useI18n()
   return <div className="flex items-center gap-3 p-6 text-teal-800" role="status"><span className="w-5 h-5 border-[3px] border-teal-700 border-t-transparent rounded-full animate-spin" />{label || t('loading')}</div>
 }
+/** Counts up to a number once, in about half a second. Screen readers get the final value straight away. */
+export function CountUp({ value, format = (n: number) => String(n), ms = 500 }: { value: number; format?: (n: number) => string; ms?: number }) {
+  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const [n, setN] = useState(reduce ? value : 0)
+  useEffect(() => {
+    if (reduce) { setN(value); return }
+    let raf = 0; const t0 = performance.now()
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / ms); setN(Math.round(value * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(step) }
+    raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf)
+  }, [value, ms, reduce])
+  return <><span aria-hidden>{format(n)}</span><span className="sr-only">{format(value)}</span></>
+}
 export function Skeleton({ rows = 3 }: { rows?: number }) {
   return <div className="space-y-3" aria-hidden>{Array.from({ length: rows }).map((_, i) => <SkeletonBlock key={i} className="h-20" />)}</div>
 }
@@ -113,15 +125,15 @@ export function useAsync<T>(fn: () => Promise<T>, deps: any[]) {
 /** The government rate is a fixed tick; the billed amount runs past it. Scale 0–3x so every row reads the same way.
  *  Faint marks at 1.5x and 2.5x are the green/yellow/red thresholds. */
 const BAR: Record<string, string> = { green: 'var(--color-ok)', yellow: 'var(--color-high)', red: 'var(--color-alarm)', grey: '#9b9384' }
-export function BenchmarkBar({ ratio, color, animate = false, t1 = 1.5, t2 = 2.5 }: { ratio: number; color: string; animate?: boolean; t1?: number; t2?: number }) {
+export function BenchmarkBar({ ratio, color, animate = false, fast = false, t1 = 1.5, t2 = 2.5 }: { ratio: number; color: string; animate?: boolean; fast?: boolean; t1?: number; t2?: number }) {
   const { lang } = useI18n()
   const max = 3, pct = (x: number) => `${(Math.min(x, max) / max) * 100}%`
   const over = ratio > max
   return <div className="pt-1 pb-5 relative" role="img"
     aria-label={lang === 'hi' ? `सरकारी दर का ${ratio} गुना` : `${ratio} times the government rate`}>
     <div className="relative h-3.5 rounded-[3px] bg-sand overflow-hidden">
-      <div className={`absolute inset-y-0 left-0 bg-teal-700 ${animate ? 'bs-grow' : ''}`} style={{ width: pct(Math.min(ratio, 1)) }} />
-      {ratio > 1 && <div className={`absolute inset-y-0 ${animate ? 'bs-grow bs-delay' : ''}`} style={{ left: pct(1), width: `calc(${pct(ratio)} - ${pct(1)})`, background: BAR[color] || BAR.grey }} />}
+      <div className={`absolute inset-y-0 left-0 bg-teal-700 ${animate ? 'bs-grow' : ''} ${fast ? 'bs-fast' : ''}`} style={{ width: pct(Math.min(ratio, 1)) }} />
+      {ratio > 1 && <div className={`absolute inset-y-0 ${animate ? 'bs-grow bs-delay' : ''} ${fast ? 'bs-fast' : ''}`} style={{ left: pct(1), width: `calc(${pct(ratio)} - ${pct(1)})`, background: BAR[color] || BAR.grey }} />}
       {[t1, t2].map(x => <div key={x} className="absolute inset-y-0 w-px bg-white/80" style={{ left: pct(x) }} />)}
     </div>
     <div className="absolute top-0 h-[1.4rem] w-0.5 bg-teal-950" style={{ left: `calc(${pct(1)} - 1px)` }} />

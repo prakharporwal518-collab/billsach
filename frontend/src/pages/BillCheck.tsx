@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { inr } from '../lib/format'
-import { BenchmarkBar, ErrorBox, Icon, Loading, Select, SourceLine, useMeta , PageHero } from '../components/ui'
+import { BenchmarkBar, CountUp, ErrorBox, Icon, Loading, Select, SourceLine, useMeta , PageHero } from '../components/ui'
 import { More } from '@/components/ui/more'
 import { SpeakButton, ShareButtons, SITE } from '../components/share'
 import { WhyMatch } from '../components/why-match'
@@ -112,7 +112,14 @@ export default function BillCheck() {
     {!rows.length && !busy && <div className="card text-center muted py-6">{hi ? 'बिल डालें या नमूना बिल चुनें।' : 'Upload a bill or pick a sample to begin.'}</div>}
     </div>
     <div className="space-y-5 min-w-0">
-    {busy && <Loading label={busy} />}
+    {busy && <section className="space-y-3" aria-busy="true">
+      <Loading label={busy} />
+      <div className="card space-y-3" aria-hidden>
+        <div className="grid grid-cols-4 gap-3">{[0, 1, 2, 3].map(i => <div key={i} className="shimmer h-14 rounded-lg" />)}</div>
+        <div className="shimmer h-5 w-2/3 rounded" />
+        {[0, 1, 2].map(i => <div key={i} className="space-y-2 pt-2"><div className="shimmer h-4 w-1/2 rounded" /><div className="shimmer h-3.5 rounded" /></div>)}
+      </div>
+    </section>}
     {err && <ErrorBox error={err} />}
     {!res && !busy && <section className="hidden lg:block card bg-sand/60 space-y-4" aria-labelledby="how">
       <h2 id="how" className="text-xl font-bold text-teal-900">{hi ? 'जाँच कैसे होती है' : 'How the check works'}</h2>
@@ -120,14 +127,14 @@ export default function BillCheck() {
         : [['Add the bill', 'A photo, a PDF or a sample bill. We read the rows; you can correct them.'], ['Match the government rate', 'Each row is matched to the CGHS rate for your city, with source and page.'], ['Polite questions', 'For rows above the government benchmark, you get questions to ask the hospital.']]).map(([a, b], i) =>
         <li key={a} className="flex gap-4"><span className="w-10 h-10 rounded-full bg-white text-teal-900 font-bold grid place-items-center shrink-0 num">{i + 1}</span><span><b className="block text-teal-900">{a}</b><span className="text-black/70">{b}</span></span></li>)}</ol>
     </section>}
-    {res && <section ref={resRef} className="space-y-3">
+    {res && <section ref={resRef} className="space-y-3 bs-rise">
       <h2 className="text-xl font-bold text-teal-900">{hi ? '2. नतीजा' : '2. Result'}</h2>
       <div className="card space-y-3">
         <div className="grid grid-cols-4 text-center divide-x divide-rule">
           {([['green', res.summary.green, 'text-ok'], ['yellow', res.summary.yellow, 'text-high'], ['red', res.summary.red, 'text-alarm'], ['grey', res.summary.no_benchmark, 'text-black/55']] as const).map(([k, n, c]) =>
-            <div key={k} className="px-1"><div className={`num text-3xl font-bold ${c}`}>{n}</div><div className="text-[0.72rem] leading-tight text-black/65">{L(LABEL[k]).split('(')[0]}</div></div>)}
+            <div key={k} className="px-1"><div className={`num text-3xl font-bold ${c}`}><CountUp value={n} ms={450} /></div><div className="text-[0.72rem] leading-tight text-black/65">{L(LABEL[k]).split('(')[0]}</div></div>)}
         </div>
-        {res.summary.amount_above_benchmark > 0 && <p className="border-t border-rule pt-3">{hi ? 'पीली/लाल पंक्तियों में सरकारी दर से कुल अंतर' : 'Above the government rate on yellow and red lines'}: <b className="num text-lg">{inr(res.summary.amount_above_benchmark)}</b></p>}
+        {res.summary.amount_above_benchmark > 0 && <p className="border-t border-rule pt-3">{hi ? 'पीली/लाल पंक्तियों में सरकारी दर से कुल अंतर' : 'Above the government rate on yellow and red lines'}: <b className="num text-lg"><CountUp value={res.summary.amount_above_benchmark} format={inr} ms={700} /></b></p>}
         {res.total_mismatch && <p className="font-semibold text-alarm">{hi ? 'जोड़ में अंतर' : 'Total mismatch'}: {hi ? 'बिल का कुल' : 'bill says'} <span className="num">{inr(res.stated_total)}</span>, {hi ? 'पंक्तियों का जोड़' : 'lines add to'} <span className="num">{inr(res.computed_total)}</span></p>}
         <p className="text-sm text-black/65">{p(res, 'note')}</p>
         <div className="border-t border-rule pt-3 space-y-2">
@@ -138,7 +145,7 @@ export default function BillCheck() {
       </div>
       <ul className="bg-white border border-rule rounded-xl divide-y divide-rule">{res.rows.map((o: any) => <li key={o.index} className="p-4 space-y-1">
         <div className="flex justify-between items-baseline gap-3"><p className="font-semibold leading-snug">{o.description}</p><p className="num font-bold text-lg whitespace-nowrap">{inr(o.amount)}</p></div>
-        {o.ratio != null && <BenchmarkBar ratio={o.ratio} color={o.color} />}
+        {o.ratio != null && <BenchmarkBar ratio={o.ratio} color={o.color} animate fast />}
         <p className="text-sm"><span className={`font-semibold ${({ green: 'text-ok', yellow: 'text-high', red: 'text-alarm' } as any)[o.color] || 'text-black/65'}`}>{L(LABEL[o.color])}</span>{o.ratio != null && <span className="num font-bold"> {o.ratio}×</span>}</p>
         {o.benchmark != null && <p className="text-sm text-black/70">{hi ? 'दर' : 'Rate'} <span className="num">{inr(o.unit_price)}</span>, {hi ? 'सरकारी दर' : 'government rate'} <span className="num">{inr(o.benchmark)}</span>{o.match?.is_package && ctx.ward !== 'semi_private' ? (hi ? ' (वार्ड नियम सहित)' : ' (ward rule applied)') : ''}</p>}
         {o.package_component && <p className="text-sm text-black/60">{hi ? 'CGHS में इसकी अलग दर नहीं है; यह आमतौर पर पैकेज दर में शामिल होता है।' : 'CGHS has no separate rate for this; it is usually part of the package rate.'}</p>}
