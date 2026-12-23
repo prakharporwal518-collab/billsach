@@ -4,6 +4,7 @@ import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { inr, range } from '../lib/format'
 import { ErrorBox, Icon, Indicative, Legend, Select, Skeleton, SourceLine, StackedBar, useMeta, PageHero } from '../components/ui'
+import { SpeakButton, ShareButtons, SITE } from '../components/share'
 import HospitalMap from '../components/HospitalMap'
 import InputsPanel from '../components/InputsPanel'
 import { loadInputs, saveInputs, type Inputs } from '../lib/state'
@@ -58,6 +59,18 @@ export default function Plan() {
   const toggle = (id: string) => setSel(s => s.includes(id) ? s.filter(x => x !== id) : s.length >= 3 ? s : [...s, id])
   if (!meta) return <Skeleton />
   const yRows = yatra ? [...yatra.results].sort((a: any, b: any) => (a.trip.total.typical ?? 9e12) - (b.trip.total.typical ?? 9e12)) : []
+  const yShown = yRows.filter((r: any) => r.trip.total.typical != null)
+  const catName = t(yCat as any)
+  const yatraText = !yatra || !yShown.length ? '' : (hi
+    ? [`BillSach इलाज यात्रा: ${p(tr, 'name')} (सांकेतिक अनुमान, ${catName})`, 'पूरा खर्च (इलाज + यात्रा + ठहरना + खाना + कमाई का नुकसान), सामान्य:',
+       ...yShown.map((r: any) => `• ${p(r.city, 'name')} (${r.trip.distance_km} km): ${inr(r.trip.total.typical)}`),
+       'यह अस्पताल की श्रेणी का अनुमान है, किसी अस्पताल का बताया दाम नहीं। यात्रा, ठहरना, खाना हमारी मान्यताएँ हैं; भरोसा कम।', `अपनी योजना बनाएँ: ${SITE}/plan`]
+    : [`BillSach Ilaaj Yatra: ${p(tr, 'name')} (indicative estimate, ${catName})`, 'Whole cost (treatment + travel + stay + food + lost wages), typical:',
+       ...yShown.map((r: any) => `• ${p(r.city, 'name')} (${r.trip.distance_km} km): ${inr(r.trip.total.typical)}`),
+       'This is an estimate for a hospital category, not a price quoted by any hospital. Travel, stay and food are our assumptions; low confidence.', `Plan yours: ${SITE}/plan`]).join('\n')
+  const yatraSpoken = !yShown.length ? '' : (hi
+    ? `${p(tr, 'name')} के लिए सबसे कम कुल खर्च ${p(yShown[0].city, 'name')} में है, लगभग ${inr(yShown[0].trip.total.typical)}। ` + yShown.slice(1).map((r: any) => `${p(r.city, 'name')} में ${inr(r.trip.total.typical)}`).join('। ') + '। यह केवल अनुमान है।'
+    : `For ${p(tr, 'name')}, the lowest whole-trip cost is in ${p(yShown[0].city, 'name')}, about ${inr(yShown[0].trip.total.typical)}. ` + yShown.slice(1).map((r: any) => `${p(r.city, 'name')}: ${inr(r.trip.total.typical)}`).join('. ') + '. This is only an estimate.')
   return <div className="space-y-6">
     <PageHero icon="route" title={<>{t('planTreatment')}</>} sub={<>{t('planTreatmentSub')}</>} />
     <div className="grid gap-6 lg:grid-cols-[23rem_1fr] lg:gap-8 lg:items-start">
@@ -154,6 +167,11 @@ export default function Plan() {
         </div>
         <SourceLine source={yatra.results[0]?.estimate.lines[0]?.source} date={yatra.results[0]?.estimate.lines[0]?.date} confidence="low" />
         <p className="text-xs text-black/55">{hi ? 'यात्रा, ठहरना, खाना और कमाई का नुकसान: हमारी मान्यताएँ, ऊपर बदल सकते हैं।' : 'Travel, stay, food and lost wages: our assumptions, which you can change above.'}</p>
+        {yatraText && <div className="card space-y-2">
+          <p className="font-semibold text-teal-900">{hi ? 'परिवार के साथ साझा करें' : 'Share with your family'}</p>
+          <SpeakButton text={yatraSpoken} hi={hi} className="w-full" />
+          <ShareButtons text={yatraText} hi={hi} />
+        </div>}
       </section>}
     </>}
     </div>

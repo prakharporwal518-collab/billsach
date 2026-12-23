@@ -4,6 +4,7 @@ import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { EmergencyBar, ErrorBox, Icon, Loading, Select, useMeta, PageHero } from '../components/ui'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { SpeakButton, ShareButtons, SITE } from '../components/share'
 
 const DEMO = 'पिताजी के घुटने में कई महीनों से दर्द है'
 export default function Assistant() {
@@ -53,7 +54,7 @@ export default function Assistant() {
     </div>}
     {loading && <Loading />}
     {err && <ErrorBox error={err} />}
-    {res?.type === 'emergency' && <><EmergencyBar selfHarm={res.self_harm} /><p className="card font-semibold text-lg">{res.message}</p></>}
+    {res?.type === 'emergency' && <><EmergencyBar selfHarm={res.self_harm} /><div className="card space-y-3"><p className="font-semibold text-lg">{res.message}</p><SpeakButton text={res.message} hi={hi} className="w-full" /></div></>}
     {res?.type === 'followup' && <div className="card space-y-3">
       <p className="font-semibold text-lg text-teal-900">{res.question}</p>
       <div className="grid gap-2">{res.options.map((o: any) => <button key={o.specialty} className="btn-ghost justify-start text-left" onClick={() => ask({ text: text, chosen_specialty: o.specialty })}>{o.label}</button>)}</div>
@@ -70,6 +71,8 @@ export default function Assistant() {
             {res.via === 'classifier' && <span>{hi ? 'AI भरोसा' : 'AI confidence'}: <span className="num">{Math.round(res.confidence * 100)}%</span></span>}
             <span>{hi ? 'तरीका' : 'Method'}: {res.via}, {res.engine}</span>
             <a className="underline" href="/transparency">{t('transparency')}</a></p>
+          <SpeakButton text={`${res.message} ${res.disclaimer}`} hi={hi} className="w-full" />
+          <ShareButtons hi={hi} text={hi ? `BillSach सुझाव: ${res.specialty_hi} विभाग के डॉक्टर से मिलें।\n${res.disclaimer}\n${SITE}/assistant` : `BillSach suggestion: see a ${res.specialty_en} doctor.\n${res.disclaimer}\n${SITE}/assistant`} />
         </div>
       </div>
       {res.treatments.length > 0 ? <div className="card space-y-3">
