@@ -248,7 +248,7 @@
    54
   ]
  ],
- "caveat": "Keyword lists were written by us with knowledge of the symptom vocabulary, so the keyword baseline is optimistic. Synthetic, template-generated data. Real-world accuracy is unknown until the handwritten test set is filled.",
+ "caveat": "Keyword lists were written by us with knowledge of the symptom vocabulary, so the keyword baseline is optimistic. Synthetic, template-generated data. Real-world accuracy: see the real-people test set below.",
  "unseen_phrases_test": {
   "n": 324,
   "hybrid_used_in_app": {
@@ -265,5 +265,5 @@
   }
  },
  "unseen_phrases_note": "Train and test share NO symptom phrase and NO template: closest proxy for new wording.",
- "handwritten_test": "empty — fill ml/handwritten_test.csv (text,specialty,lang) and re-run"
+ "handwritten_test": "see ml/real_metrics.json (python ml/eval_real.py): real people's sentences, scored on the deployed model"
 }

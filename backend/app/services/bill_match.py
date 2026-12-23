@@ -43,17 +43,14 @@ def _index(key: tuple):
     vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4)).fit(names)
     return vec, vec.transform(names)
 
-def match(desc: str, rates: list[dict], tier: str, min_score: float) -> dict:
-    cand = [r for r in rates if r["tier"] == tier]
-    if not cand or not desc.strip():
-        return {"row": None, "score": 0}
+def _scored(desc: str, cand: list[dict]) -> list[tuple[float, dict]]:
+    """TF-IDF shortlist, then RapidFuzz rerank. Returns (score, row) pairs, best first."""
     vec, M = _index(tuple(c["name"] for c in cand))
     q = " ".join(dict.fromkeys(normalize(desc).split()))  # de-duplicate tokens after abbreviation expansion
     qt = set(q.split())
     sims = linear_kernel(vec.transform([q]), M)[0]
-    top = sims.argsort()[::-1][:15]
-    best, best_s = None, 0.0
-    for i in top:  # rerank TF-IDF shortlist with RapidFuzz; penalise extra words so the base test beats its variants
+    out = []
+    for i in sims.argsort()[::-1][:15]:  # penalise extra words so the base test beats its variants
         name = normalize(cand[i]["name"], expand=False)
         core = normalize(re.sub(r"\([^)]*\)", " ", cand[i]["name"]), expand=False)  # ignore explanatory lists in brackets
         f = max(fuzz.token_set_ratio(q, name), fuzz.partial_ratio(q, name) * 0.9)
@@ -63,11 +60,28 @@ def match(desc: str, rates: list[dict], tier: str, min_score: float) -> dict:
         s += 8 if any(rx.search(q) and cand[i].get("specialty") == sp for rx, sp in SPEC_HINT) else 0
         if "contrast" not in qt and re.search(r"\bwith contrast", name):
             s -= 6  # plain scan unless contrast is mentioned
-        if s > best_s:
-            best, best_s = cand[i], s
+        out.append((s, cand[i]))
+    return sorted(out, key=lambda t: -t[0])  # stable: ties keep shortlist order
+
+def candidates(desc: str, rates: list[dict], tier: str, k: int = 5) -> list[dict]:
+    """Top-k CGHS rows for a bill line, for a person to pick the right code when building a test set."""
+    cand = [r for r in rates if r["tier"] == tier]
+    if not cand or not desc.strip():
+        return []
+    return [{"score": round(s), **r} for s, r in _scored(desc, cand)[:k]]
+
+def match(desc: str, rates: list[dict], tier: str, min_score: float) -> dict:
+    cand = [r for r in rates if r["tier"] == tier]
+    if not cand or not desc.strip():
+        return {"row": None, "score": 0}
+    scored = _scored(desc, cand)
+    best_s, best = scored[0] if scored and scored[0][0] > 0 else (0.0, None)
     if best_s < min_score:
         return {"row": None, "score": round(best_s)}
     return {"row": best, "score": round(best_s)}
+
+def is_package_component(desc: str) -> bool:
+    return bool(IN_PACKAGE.search(desc)) and not re.search(r"(?i)\b(icu|ccu|hdu|picu|nicu|micu)\b", desc)
 
 def color(ratio: float | None, green_max: float, yellow_max: float) -> str:
     if ratio is None:
@@ -93,7 +107,7 @@ def check_bill(rows: list[dict], tier: str, category: str, ward: str, rates: lis
         seen.append((normalize(desc), amount))
         # CGHS has no standalone rate for room, nursing, OT, surgeon, anaesthesia, diet, medicines (they sit inside package rates;
         # ICU is the exception). Fuzzy-matching them would find unrelated rows, so we do not try.
-        package_component = bool(IN_PACKAGE.search(desc)) and not re.search(r"(?i)\b(icu|ccu|hdu|picu|nicu|micu)\b", desc)
+        package_component = is_package_component(desc)
         m = match(desc, rates, tier, min_score) if "vague" not in flags and not package_component else {"row": None, "score": 0}
         row = m["row"]; bench = ratio = None; src = None
         if row is not None:

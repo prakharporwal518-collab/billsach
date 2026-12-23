@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { ErrorBox, Skeleton, useAsync, useMeta, PageHero } from '../components/ui'
@@ -66,15 +67,15 @@ export default function Transparency() {
         <div className="card p-0 divide-y divide-rule">
           <Block hi={hi} title={hi ? 'नए वाक्यांश टेस्ट (कठिन, असली जैसा)' : 'Unseen phrases test (harder, closer to real use)'} d={data.unseen_phrases_test} note={data.unseen_phrases_note} />
           <Block hi={hi} title={hi ? 'सिंथेटिक टेस्ट (टेम्पलेट समूह से अलग)' : 'Synthetic test (held-out templates)'} d={data.synthetic_test} note={data.split} />
-          <Block hi={hi} title={hi ? 'हाथ से लिखा टेस्ट सेट' : 'Handwritten test set'} d={data.handwritten_test} />
         </div>
         <p className="text-sm text-black/70">{hi ? 'निष्कर्ष: अकेला TF-IDF मॉडल नए शब्दों पर कमज़ोर है; इसलिए ऐप हाइब्रिड इस्तेमाल करता है और भरोसा कम होने पर सवाल पूछता है।' : 'Takeaway: TF-IDF alone does poorly on new wording, so the app uses the hybrid and asks a question when unsure.'}</p>
+        <RealTest hi={hi} d={data.real_test} />
       </>}
     </section>
 
     {data?.bill_match && <section className="space-y-3" aria-labelledby="billmatch">
       <h2 id="billmatch" className="text-xl font-bold text-teal-900">{hi ? 'बिल लाइन से CGHS मिलान' : 'Bill line to CGHS matching'}</h2>
-      <div className="card p-0 divide-y divide-rule">{([['held_out_test_written_after_tuning', hi ? 'अलग रखा टेस्ट सेट' : 'Held-out test set'], ['dev_set_used_for_tuning', hi ? 'ट्यूनिंग सेट (आशावादी)' : 'Tuning set (optimistic)']] as const).map(([k, l]) => {
+      <div className="card p-0 divide-y divide-rule">{([['real_bill_lines', hi ? 'असली बिलों की पंक्तियाँ' : 'Lines from real bills'], ['held_out_test_written_after_tuning', hi ? 'अलग रखा टेस्ट सेट' : 'Held-out test set'], ['dev_set_used_for_tuning', hi ? 'ट्यूनिंग सेट (आशावादी)' : 'Tuning set (optimistic)']] as const).filter(([k]) => data.bill_match[k]).map(([k, l]) => {
         const d = data.bill_match[k]
         return <div key={k} className="px-4 py-4 space-y-2">
           <div className="flex justify-between gap-3"><p className="font-semibold">{l} <span className="muted num">(n = {d.n})</span></p><b className="num">{pc(d.accuracy)}% {hi ? 'सही' : 'correct'}</b></div>
@@ -83,6 +84,7 @@ export default function Transparency() {
           <p className="text-sm flex flex-wrap gap-x-4 gap-y-1">{OUT.map(([key, c, en, hn]) => <span key={key} className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: c }} />{hi ? hn : en} <span className="num font-semibold">{d[key]}</span></span>)}</p>
         </div>
       })}</div>
+      {data.ocr && <p className="card text-sm"><b>{hi ? 'असली बिल पढ़ना (OCR):' : 'Reading real bills (OCR):'}</b> <span className="num">{data.ocr.bills}</span> {hi ? 'बिल,' : 'bills,'} <span className="num">{data.ocr.lines}</span> {hi ? 'पंक्तियाँ।' : 'lines.'} {hi ? 'पंक्तियाँ पढ़ीं' : 'Lines read'} <b className="num">{pc(data.ocr.line_recall)}%</b>, {hi ? 'रकम सही' : 'amounts right'} <b className="num">{pc(data.ocr.amount_accuracy)}%</b>. {hi ? 'जाँच से पहले आप हर पंक्ति सुधार सकते हैं।' : 'You can correct every row before the check runs.'}</p>}
       <p className="text-xs text-black/55">{data.bill_match.note}</p>
     </section>}
 
@@ -95,5 +97,25 @@ export default function Transparency() {
         <p className="text-xs text-black/55 flex flex-wrap gap-x-3"><span className="num">{s.rows} {hi ? 'पंक्तियाँ' : 'rows'}</span><span>{hi ? 'लोड' : 'Loaded'} <span className="num">{s.loaded_at.slice(0, 10)}</span></span></p>
       </li>)}</ul>
     </section>
+  </div>
+}
+
+// Accuracy on sentences written by real people, with 95% error bars. Empty until people answer at /help-test.
+function RealTest({ d, hi }: { d: any; hi: boolean }) {
+  const cta = <Link to="/help-test" className="btn-ghost">{hi ? 'परखने में मदद करें' : 'Help us test'}</Link>
+  if (!d) return <div className="card space-y-2"><p className="font-semibold">{hi ? 'असली लोगों के वाक्य' : "Real people's sentences"}</p>
+    <p className="text-black/70">{hi ? 'ऊपर के आँकड़े बनाए गए वाक्यों पर हैं। असली सटीकता के लिए हम लोगों से उनके अपने शब्दों में बीमारी और असल में गए विभाग पूछ रहे हैं।' : 'The numbers above use generated sentences. To measure real accuracy we ask people to describe a real problem in their own words, and which department they actually visited.'}</p>{cta}</div>
+  const r = (x: any) => <span className="num"><b>{pc(x.accuracy)}%</b> <span className="text-black/55">({x.correct}/{x.n}; {hi ? '95% दायरा' : '95% range'} {pc(x.ci95[0])}–{pc(x.ci95[1])}%)</span></span>
+  return <div className="card space-y-3">
+    <div className="flex justify-between gap-3 items-baseline flex-wrap"><p className="font-semibold">{hi ? 'असली लोगों के वाक्य' : "Real people's sentences"} <span className="muted num">(n = {d.n})</span></p>{cta}</div>
+    {d.warning && <p className="text-sm text-high">{hi ? `अभी केवल ${d.n} वाक्य हैं: पक्के नतीजे के लिए कम।` : d.warning}</p>}
+    <dl className="grid gap-2 text-sm">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-3"><dt className="font-semibold text-teal-900">{hi ? 'हाइब्रिड (ऐप में यही)' : 'Hybrid (used in app)'}</dt><dd>{r(d.hybrid_used_in_app)}</dd></div>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-3"><dt>{hi ? 'सही विभाग पहले 3 में' : 'Right department in top 3'}</dt><dd>{r(d.top3_contains_right_department)}</dd></div>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-3"><dt>{hi ? 'जब ऐप सीधे जवाब देता है' : 'When the app answers directly'}</dt><dd>{r(d.accuracy_when_app_answers_directly)}</dd></div>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-3"><dt>{hi ? 'ऐप पहले सवाल पूछता है' : 'App asks a question first'}</dt><dd className="num"><b>{pc(d.app_asks_followup_rate)}%</b></dd></div>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-3"><dt className="text-black/70">{hi ? 'कीवर्ड बेसलाइन' : 'Keyword baseline'}</dt><dd>{r(d.keyword_baseline)}</dd></div>
+    </dl>
+    <p className="text-xs text-black/55">{hi ? 'लेबल = वह विभाग जहाँ व्यक्ति सच में गया। ये वाक्य कभी ट्रेनिंग में नहीं गए।' : d.note}</p>
   </div>
 }

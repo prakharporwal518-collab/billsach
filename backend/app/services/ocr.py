@@ -34,14 +34,17 @@ def extract_text(data: bytes, content_type: str) -> tuple[str, str]:
     return _ocr_image(img), "ocr"
 
 NUM = r"(\d[\d,]*(?:\.\d{1,2})?)"
-SKIP = re.compile(r"(?i)\b(total|sub ?total|grand|patient|bill no|date|uhid|gst|description|amount|कुल)\b")
+SKIP = re.compile(r"(?i)\b(grand|patient|bill no|date|uhid|gst|description|amount|कुल)\b")
+# A bill's total line ("Total", "Sub total: 3,21,000", "Total amount payable Rs 5,000"), but NOT an item that starts with
+# the word, such as "Total Knee Replacement (TKR) package" or "Total thyroidectomy".
+TOTAL_LINE = re.compile(r"(?i)^\s*(sub\s*-?\s*total|net\s+total|total)\b\s*(amount|bill|payable|charges|due|rs\.?|inr|₹|[:\-=\s])*\s*(\d|$)")
 
 def parse_rows(text: str) -> list[dict]:
     """Heuristic: a bill line = description followed by 1-3 numbers (qty, rate, amount)."""
     rows = []
     for line in text.splitlines():
         line = line.strip(" |:-")
-        if len(line) < 4 or SKIP.search(line):
+        if len(line) < 4 or SKIP.search(line) or TOTAL_LINE.search(line):
             continue
         m = re.match(rf"^(.*?[A-Za-z\u0900-\u097F].*?)\s+{NUM}(?:\s+{NUM})?(?:\s+{NUM})?\s*$", line)
         if not m:

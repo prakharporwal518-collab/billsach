@@ -15,5 +15,5 @@
   "n": 36,
   "accuracy": 0.75
  },
- "note": "Expected codes were checked by hand against the CGHS 2025 Y-city PDF. Chest X-ray accepts RI034 or RI035 (same rate). The dev set was used to tune abbreviations and penalties, so its score is optimistic; the held-out test was written after tuning and not tuned on."
+ "note": "Expected codes were checked by hand against the CGHS 2025 Y-city PDF. Chest X-ray accepts RI034 or RI035 (same rate). The dev set was used to tune abbreviations and penalties, so its score is optimistic; the held-out test was written after tuning and not tuned on. Real bill lines are copied exactly as printed on real hospital bills (names removed) and were never used for tuning."
 }

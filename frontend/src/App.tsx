@@ -12,6 +12,7 @@ import DoctorGuide from './pages/DoctorGuide'
 import Admin from './pages/Admin'
 import Transparency from './pages/Transparency'
 import Account from './pages/Account'
+import HelpTest from './pages/HelpTest'
 
 export default function App() {
   return <BrowserRouter><Routes><Route element={<Layout />}>
@@ -28,6 +29,7 @@ export default function App() {
     <Route path="admin" element={<Admin />} />
     <Route path="account" element={<Account />} />
     <Route path="transparency" element={<Transparency />} />
+    <Route path="help-test" element={<HelpTest />} />
     <Route path="*" element={<div className="card">Page not found</div>} />
   </Route></Routes></BrowserRouter>
 }

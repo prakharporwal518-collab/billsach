@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from ..db import get_db
-from ..models import Hospital, Setting, DataSource, CghsRate, User, now
+from ..models import Hospital, Setting, DataSource, CghsRate, User, ResearchSample, now
 from ..security import require_admin
 from ..services import repo, llm
 from ..services.data_loader import seed
@@ -101,3 +101,31 @@ def reload(db: Session = Depends(get_db)):
     seed(db, force=True)
     repo.invalidate()
     return freshness(db)
+
+
+@router.get("/research")
+def research_samples(db: Session = Depends(get_db)):
+    rows = db.query(ResearchSample).order_by(ResearchSample.id.desc()).all()
+    n = len(rows)
+    agree = sum(r.model_guess == r.specialty for r in rows)
+    return {"total": n, "model_agrees": agree, "by_lang": {l: sum(r.lang == l for r in rows) for l in ("hi", "en", "hinglish")},
+            "rows": [{"id": r.id, "text": r.text, "specialty": r.specialty, "lang": r.lang, "model_guess": r.model_guess,
+                      "created_at": r.created_at.isoformat()} for r in rows[:200]]}
+
+@router.get("/research.csv")
+def research_csv(db: Session = Depends(get_db)):
+    """Download in the format ml/eval_real.py reads (save as ml/handwritten_test.csv)."""
+    import csv, io
+    from fastapi.responses import Response
+    buf = io.StringIO(); w = csv.writer(buf); w.writerow(["text", "specialty", "lang", "source"])
+    for r in db.query(ResearchSample).order_by(ResearchSample.id).all():
+        w.writerow([r.text, r.specialty, r.lang, "app"])
+    return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="handwritten_test.csv"'})
+
+@router.delete("/research/{sid}")
+def delete_research(sid: int, db: Session = Depends(get_db)):
+    r = db.get(ResearchSample, sid)
+    if not r:
+        raise HTTPException(404, "Not found")
+    db.delete(r); db.commit()
+    return {"deleted": sid}
