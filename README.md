@@ -2,20 +2,32 @@
 
 **BillSach** (बिल सच) is a mobile-first web app, in Hindi and English, for patients in Tier 2/3 Madhya Pradesh: Bhopal, Indore, Sehore, Vidisha and Raisen.
 
+**Live demo:** https://billsach-xv9k.onrender.com (free server: the first visit can take about a minute to wake up).
+
 1. **Bill Check** — upload a hospital quote or bill (photo or PDF). Each line is matched to the government **CGHS** benchmark rate and flagged: green (up to 1.5x), yellow (1.5–2.5x), red (above 2.5x), duplicate, vague, arithmetic error, or possibly included in the package. You also get a polite list of questions for the hospital.
 2. **Ilaaj Yatra** — compare the **total** cost of treatment across cities: medical + travel + stay + food + lost wages.
+3. **Test and visit prices** — search all 3,996 CGHS rates for a consultation, blood test, scan or procedure, in English or Hindi ("एमआरआई घुटने"), and see the government rate next to an indicative private range.
+4. **Lab report reader** — add a photo of a blood test report. Each value is checked against **the range printed on that report**, explained in plain Hindi or English, with a department to visit, questions for the doctor and the government rate to repeat the test. It never diagnoses.
 
-There is also a voice/text **assistant**: hard-coded emergency rules run first, then a classifier suggests a medical department (never a diagnosis). It works with **no API key**.
+Also included:
+- A voice/text **assistant**: hard-coded emergency rules run first, then a classifier suggests a medical department (never a diagnosis).
+- **Hospital discovery**: a map, filters for department, distance, type and services, an emergency view, and a comparison of 3 hospitals with transparent, adjustable ranking.
+- A **planner**: budget, planned vs paid, checklist, reminders and a calendar (.ics) download.
+- A **doctor visit guide** and a separate **admin** interface.
+- **"Why this match?"** on every bill line, **WhatsApp share**, and **read aloud** in Hindi.
+
+Everything works with **no API key**.
 
 > **Data status. All data is real.** **CGHS rates**: 1,998 rows each from the CGHS 2025 Y-city (Tier II) and Z-city (Tier III) lists, notified 03.10.2025 and effective 13.10.2025, every row checked by a second, independent extraction ([docs/DATA_CHECK.md](docs/DATA_CHECK.md)). **Hospitals**: 302 hospitals from the National Hospital Directory (data.gov.in, "National Hospital Directory with Geo Code"): Indore 195, Bhopal 103, Sehore 2, Vidisha 2. The directory leaves most fields empty for these districts: only 27 hospitals (all private, all in Indore) state their type, and none state NABH accreditation or emergency services. Those fields show "Not available", and hospitals without a stated type get no cost estimate. Raisen's only listed hospital has coordinates in another state, so it was skipped. **82 hospitals (Indore 58, Bhopal 24) sit exactly on the city-centre point**: the directory knew their city but not their address. They are marked "city-level location", left off the map and out of distance filters, and never shown with a made-up distance. Facility type comes from the directory's care-type field, or else from what the official name says (shown as "from name"); services are the directory's own text and exist for 27 places.
 
-| Home (हिंदी) | Assistant | Hospitals + Ilaaj Yatra | Compare 3 |
-|---|---|---|---|
-| ![](docs/screenshots/01-home.png) | ![](docs/screenshots/02-assistant.png) | ![](docs/screenshots/03-plan.png) | ![](docs/screenshots/04-compare.png) |
-| **Bill Check** | **Planner** | **Home (English)** | **AI transparency** |
-| ![](docs/screenshots/05-bill.png) | ![](docs/screenshots/06-planner.png) | ![](docs/screenshots/07-home-en.png) | ![](docs/screenshots/08-transparency.png) |
+![BillSach on desktop](docs/screenshots/00-desktop.png)
 
-*(Map tiles look grey in these screenshots only because the build sandbox blocks OpenStreetMap. They load normally in a browser.)*
+| Home (हिंदी) | Assistant | Hospitals + Ilaaj Yatra | Compare 3 | Bill Check result |
+|---|---|---|---|---|
+| ![](docs/screenshots/01-home.png) | ![](docs/screenshots/02-assistant.png) | ![](docs/screenshots/03-plan.png) | ![](docs/screenshots/04-compare.png) | ![](docs/screenshots/05-bill.png) |
+| **Planner** | **Home (English)** | **AI transparency** | **Test and visit prices** | **Lab report reader** |
+| ![](docs/screenshots/06-planner.png) | ![](docs/screenshots/07-home-en.png) | ![](docs/screenshots/08-transparency.png) | ![](docs/screenshots/09-prices.png) | ![](docs/screenshots/10-report.png) |
+
 
 ## What makes it trustworthy
 - **No invented numbers.** Every cost line shows its **source, date and confidence**. Missing data is shown as "Not available".
@@ -29,18 +41,20 @@ There is also a voice/text **assistant**: hard-coded emergency rules run first, 
 ```
             ┌──────────────── React + Vite + TS + Tailwind (mobile-first, hi/en) ────────────────┐
             │ Home · Assistant (Web Speech voice) · Plan/Ilaaj Yatra · Compare · Discover (Leaflet │
-            │ + OSM) · Bill Check · Planner (.ics) · Account (consent/export/delete) · Admin      │
+            │ + OSM) · Bill Check · Prices · Lab report · Planner (.ics) · Account · Admin        │
             └───────────────────────────────────────┬─────────────────────────────────────────────┘
                                                     │ /api (JSON, JWT)
 ┌───────────────────────────────────────────────────▼───────────────────────────────────────────────┐
 │ FastAPI  (one Docker image; also serves the React build)                                           │
-│  routers: meta · costs(estimate, yatra, hospitals/rank) · assistant · bill · auth · plans · admin  │
+│  routers: meta · costs · assistant · bill · prices · report · auth · plans · admin · doctor-guide  │
 │  services:                                                                                         │
 │   emergency.py  regex rules hi/en/Hinglish ── runs FIRST                                           │
 │   classifier.py TF-IDF(char+word) + LogisticRegression ⊕ keyword evidence → specialty / follow-up  │
 │   cost_engine.py · yatra.py · ranking.py   pure functions, unit-tested, no AI                      │
 │   ocr.py  OpenCV preprocess → Tesseract eng+hin (in memory) · pdfplumber for PDFs                  │
 │   bill_match.py  TF-IDF shortlist → RapidFuzz rerank → ratio vs CGHS → flags → polite questions    │
+│   prices.py   same matcher over all CGHS rows (+ Hindi terms) → CGHS rate + private range          │
+│   report.py   lab lines → value vs range printed on report → plain words, department, questions    │
 │   masking.py → llm.py (Gemini adapter, optional, number-guarded)                                   │
 │  security: bcrypt, JWT, server-side roles, upload limit, rate limit, security headers              │
 └───────────────────────────────────────────────────┬───────────────────────────────────────────────┘
@@ -66,6 +80,8 @@ The training data is synthetic: 13 specialties × 3 languages (en / hi / Hinglis
 |---|---|---|---|---|
 | Tuning set, 54 wordings (used to tune, so optimistic) | 96% | 1 | 1 | 0 |
 | **Held-out set, 36 new wordings written after tuning** | **75%** | 2 | 7 | 0 |
+
+**OCR** (Tesseract eng+hin after OpenCV clean-up: upscale, denoise, adaptive threshold, ruled-line removal). On our **synthetic** test images it reads **12 of 12 bill lines and amounts** across 5 bill layouts (bordered table, ₹/Rs./"/-" amounts, dated, Hindi + English, PDF) and 11 simulated phone-photo versions (blur, tilt, shadow, JPEG, perspective, noise). It reads **8 of 8 values and ranges** on the 3 sample lab reports. These images are made up, so these are not real-world accuracy figures. Lines whose numbers don't add up (qty × rate ≠ amount) or whose name was misread are marked "please check" for the person to correct.
 
 Room, nursing, OT, surgeon, anaesthesia, diet and medicine lines are never fuzzy-matched. CGHS has no standalone rate for them (they are inside package rates), so they show "No benchmark found" and, if a package line is present, "possibly included in package".
 
@@ -93,7 +109,7 @@ BASE_URL=http://localhost:8000 node e2e/demo_flow.cjs
 4. After the first deploy, set `CORS_ORIGINS` to your real URL if it differs from `https://billsach.onrender.com`. Then open `/admin/login`.
 
 ## Loading real data
-The CGHS PDFs are already parsed into `data/processed/` and committed; the PDFs themselves are not committed. The hospital directory could not be downloaded: data.gov.in needs a sign-in form or an API key. Add these files to `data/raw/` when you have them:
+The CGHS PDFs and the National Hospital Directory are already parsed into `data/processed/` and committed. To refresh them, put these files in `data/raw/` and run:
 
 | File | Where to get it | Then run |
 |---|---|---|
@@ -109,7 +125,7 @@ The parser writes `data/processed/cghs_rates.csv`, `data/processed/ward_rules.js
 Get a key at Google AI Studio (aistudio.google.com → Get API key), then set `GEMINI_API_KEY` in `.env` locally or in Render → service → Environment. `GEMINI_MODEL` defaults to `gemini-flash-latest`. **Admin → Data freshness** shows whether a key is set and what the last call did, and **Test Gemini** sends one harmless sentence and shows the answer or the exact error. Gemini only rephrases the assistant's reply; prices and flags never come from it. If it fails, the app falls back to templates.
 
 ## Repository map
-`backend/` API · `frontend/` app · `ml/` classifier (`train.py`, `metrics.json`, `handwritten_test.csv`) · `data/` (`assumptions.json`, `treatments.json`, `cities.json`, `sample_bills/`, `placeholder/`) · `scripts/` parsers · `e2e/` demo-flow test · `docs/` (`DEMO_SCRIPT.md`, `PPT_CONTENT.md`, `DATA_CHECK.md`) · `CLAUDE.md` strict project rules.
+`backend/` API · `frontend/` app · `ml/` classifier (`train.py`, `metrics.json`, `handwritten_test.csv`) · `data/` (`assumptions.json`, `treatments.json`, `cities.json`, `sample_bills/`, `sample_reports/`, `report_tests.json`, `placeholder/`) · `scripts/` parsers · `e2e/` demo-flow test · `docs/` (`DEMO_SCRIPT.md`, `PPT_CONTENT.md`, `DATA_CHECK.md`) · `CLAUDE.md` strict project rules.
 
 ## Discovery filters and doctor visit guide
 
