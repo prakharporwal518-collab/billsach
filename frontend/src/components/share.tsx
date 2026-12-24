@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Volume2, Square, Share2, Copy, Check } from 'lucide-react'
 import { toast } from 'sonner'
@@ -56,7 +57,7 @@ export function SpeakButton({ text, hi, className = '' }: { text: string; hi: bo
 }
 
 // ---------- Share (WhatsApp first: it is how families in Tier 2/3 cities talk) ----------
-export function ShareButtons({ text, hi, className = '' }: { text: string; hi: boolean; className?: string }) {
+export function ShareButtons({ text, hi, className = '', extra }: { text: string; hi: boolean; className?: string; extra?: ReactNode }) {
   const [copied, setCopied] = useState(false)
   const wa = `https://wa.me/?text=${encodeURIComponent(text)}`
   const copy = async () => {
@@ -64,10 +65,13 @@ export function ShareButtons({ text, hi, className = '' }: { text: string; hi: b
     catch { toast.error(hi ? 'कॉपी नहीं हो सका' : 'Could not copy') }
   }
   const native = typeof navigator !== 'undefined' && 'share' in navigator
-  return <div className={`grid grid-cols-2 gap-2 ${className}`}>
-    <a className="btn-primary col-span-2" href={wa} target="_blank" rel="noreferrer"><WhatsAppMark />{hi ? 'WhatsApp पर भेजें' : 'Send on WhatsApp'}</a>
-    <button type="button" className={`btn-ghost ${native ? '' : 'col-span-2'}`} onClick={copy}>{copied ? <Check className="w-5 h-5" aria-hidden /> : <Copy className="w-5 h-5" aria-hidden />}{copied ? (hi ? 'कॉपी हुआ' : 'Copied') : (hi ? 'कॉपी' : 'Copy')}</button>
-    {native && <button type="button" className="btn-ghost" onClick={() => navigator.share({ text }).catch(() => {})}><Share2 className="w-5 h-5" aria-hidden />{hi ? 'और' : 'More'}</button>}
+  const cols = 1 + (extra ? 1 : 0) + (native ? 1 : 0)
+  // WhatsApp is the one main action; listen, copy and the phone's share menu sit in one smaller row under it.
+  return <div className={`grid gap-2 ${className}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+    <a className="btn-primary min-h-13 text-lg" style={{ gridColumn: '1 / -1' }} href={wa} target="_blank" rel="noreferrer"><WhatsAppMark />{hi ? 'WhatsApp पर भेजें' : 'Send on WhatsApp'}</a>
+    {extra}
+    <button type="button" className="btn-ghost px-2" onClick={copy}>{copied ? <Check className="w-5 h-5" aria-hidden /> : <Copy className="w-5 h-5" aria-hidden />}{copied ? (hi ? 'कॉपी हुआ' : 'Copied') : (hi ? 'कॉपी' : 'Copy')}</button>
+    {native && <button type="button" className="btn-ghost px-2" onClick={() => navigator.share({ text }).catch(() => {})}><Share2 className="w-5 h-5" aria-hidden />{hi ? 'और' : 'More'}</button>}
   </div>
 }
 
