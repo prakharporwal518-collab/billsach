@@ -53,6 +53,8 @@ const S = {
   ft_dispensary: ['Dispensary', 'डिस्पेंसरी'], ft_chc: ['Community health centre', 'सामुदायिक स्वास्थ्य केंद्र'], ft_medical_college: ['Medical college', 'मेडिकल कॉलेज'],
   facilityType: ['Type of place', 'जगह का प्रकार'],
   notAvailable: ['Not available', 'उपलब्ध नहीं'],
+  navPrices: ['Prices', 'दाम'],
+  navReport: ['Lab report', 'लैब रिपोर्ट'],
   speak: ['Speak', 'बोलें'], listening: ['Listening…', 'सुन रहे हैं…'], send: ['Send', 'भेजें'],
 } as const
 export type Key = keyof typeof S

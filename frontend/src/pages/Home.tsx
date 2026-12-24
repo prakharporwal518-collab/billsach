@@ -63,6 +63,8 @@ export default function Home() {
     [count('hospitals'), hi ? 'अस्पताल, राष्ट्रीय सूची से' : 'hospitals, national directory'],
   ]
   const features: [string, string, string, string][] = [
+    ['/prices', 'search', hi ? 'जाँच और फ़ीस के दाम' : 'Test and visit prices', hi ? 'MRI, CBC, डॉक्टर की फ़ीस: 3,996 सरकारी दरों में खोजें।' : 'MRI, CBC, doctor\'s fee: search 3,996 government rates.'],
+    ['/report', 'report', hi ? 'लैब रिपोर्ट समझें' : 'Understand a lab report', hi ? 'फ़ोटो डालें। हर मान रिपोर्ट की रेंज से, सरल भाषा में।' : 'Add a photo. Each value against the report\'s own range, in plain words.'],
     ['/plan', 'route', 'Ilaaj Yatra', hi ? 'इलाज, यात्रा, ठहरना, खाना और छूटी कमाई: पूरा खर्च।' : 'Treatment, travel, stay, food and lost wages: the whole cost.'],
     ['/discover', 'hospital', hi ? 'पास के अस्पताल' : 'Hospitals near you', hi ? 'विभाग, दूरी, सेवा और 24x7 इमरजेंसी से छाँटें।' : 'Filter by department, distance, service and 24x7 emergency.'],
     ['/assistant', 'chat', hi ? 'हिंदी और English' : 'Hindi and English', hi ? 'अपनी भाषा में लिखें या बोलें। सही विभाग का सुझाव मिलेगा।' : 'Type or speak in your language and get the right department.'],

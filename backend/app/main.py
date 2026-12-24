@@ -7,7 +7,7 @@ from .config import settings, ROOT
 from .db import Base, engine, SessionLocal
 from . import models  # noqa: F401
 from .services.data_loader import add_missing_columns, seed
-from .routers import meta, costs, assistant, billcheck, auth, planner, admin, doctor_guide, research
+from .routers import meta, costs, assistant, billcheck, auth, planner, admin, doctor_guide, research, reports
 
 import logging, os
 from contextlib import asynccontextmanager
@@ -41,7 +41,7 @@ async def limit_body(request: Request, call_next):
     resp.headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=(self)"  # "Nearest to me" in Discover
     return resp
 
-for r in (meta, costs, assistant, billcheck, auth, planner, admin, doctor_guide, research):
+for r in (meta, costs, assistant, billcheck, auth, planner, admin, doctor_guide, research, reports):
     app.include_router(r.router)
 
 DIST = ROOT / "frontend" / "dist"

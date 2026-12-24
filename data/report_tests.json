@@ -1,0 +1,276 @@
+{
+ "_note": "Plain-language descriptions of common lab tests, written by the BillSach team from MedlinePlus (US National Library of Medicine) lab test pages. General information only, not a diagnosis. Specialty = the department a person may be referred to; the doctor who ordered the test should read the report first. Cholesterol tests map to General Medicine: a cardiologist is a referral the doctor makes, not a first visit. cghs_code = the exact CGHS row checked by hand for 'what a repeat of this test costs'.",
+ "source": "BillSach summary of MedlinePlus lab test pages (medlineplus.gov/lab-tests)",
+ "tests": [
+  {
+   "id": "hb",
+   "match": "ha?emoglobin|\\bhb\\b|\\bhgb\\b",
+   "en": "Haemoglobin",
+   "hi": "हीमोग्लोबिन",
+   "specialty": "general_medicine",
+   "what_en": "The protein in red blood cells that carries oxygen.",
+   "what_hi": "लाल रक्त कोशिकाओं का प्रोटीन, जो शरीर में ऑक्सीजन ले जाता है।",
+   "cghs_code": "LB007"
+  },
+  {
+   "id": "wbc",
+   "match": "total\\s+leu[ck]ocyte|\\btlc\\b|\\bwbc\\b|white\\s+blood\\s+cell",
+   "en": "White blood cell count",
+   "hi": "सफ़ेद रक्त कोशिकाएँ (WBC)",
+   "specialty": "general_medicine",
+   "what_en": "Cells that help the body fight infection.",
+   "what_hi": "कोशिकाएँ जो संक्रमण से लड़ने में मदद करती हैं।",
+   "cghs_code": "LB008"
+  },
+  {
+   "id": "plt",
+   "match": "platelet",
+   "en": "Platelet count",
+   "hi": "प्लेटलेट",
+   "specialty": "general_medicine",
+   "what_en": "Cell pieces that help blood to clot.",
+   "what_hi": "खून का थक्का बनाने में मदद करने वाले कण।",
+   "cghs_code": "LB013"
+  },
+  {
+   "id": "rbc",
+   "match": "\\brbc\\b|red\\s+blood\\s+cell|red\\s+cell\\s+count",
+   "en": "Red blood cell count",
+   "hi": "लाल रक्त कोशिकाएँ (RBC)",
+   "specialty": "general_medicine",
+   "what_en": "The number of red blood cells, which carry oxygen.",
+   "what_hi": "लाल रक्त कोशिकाओं की गिनती, जो ऑक्सीजन ले जाती हैं।",
+   "cghs_code": "LB011"
+  },
+  {
+   "id": "esr",
+   "match": "\\besr\\b|sedimentation",
+   "en": "ESR",
+   "hi": "ESR",
+   "specialty": "general_medicine",
+   "what_en": "A general marker that can rise with inflammation. It does not point to one cause.",
+   "what_hi": "एक सामान्य संकेतक जो सूजन में बढ़ सकता है। यह किसी एक कारण की ओर इशारा नहीं करता।",
+   "cghs_code": "LB010"
+  },
+  {
+   "id": "fbs",
+   "match": "fasting.*(glucose|sugar)|(glucose|sugar).*fasting|\\bfbs\\b",
+   "en": "Fasting blood sugar",
+   "hi": "खाली पेट शुगर",
+   "specialty": "general_medicine",
+   "what_en": "Sugar (glucose) in the blood after not eating for 8 or more hours.",
+   "what_hi": "8 या अधिक घंटे बिना खाए खून में शुगर (ग्लूकोज़)।",
+   "cghs_code": "LB055"
+  },
+  {
+   "id": "ppbs",
+   "match": "post\\s*-?\\s*prandial|\\bpp\\s*(bs|blood|glucose|sugar)|\\bppbs\\b",
+   "en": "Blood sugar after a meal",
+   "hi": "खाने के बाद शुगर",
+   "specialty": "general_medicine",
+   "what_en": "Sugar (glucose) in the blood about 2 hours after a meal.",
+   "what_hi": "खाने के लगभग 2 घंटे बाद खून में शुगर।",
+   "cghs_code": "LB055"
+  },
+  {
+   "id": "rbs",
+   "match": "random.*(glucose|sugar)|\\brbs\\b",
+   "en": "Random blood sugar",
+   "hi": "रैंडम शुगर",
+   "specialty": "general_medicine",
+   "what_en": "Sugar (glucose) in the blood at any time of day.",
+   "what_hi": "दिन में किसी भी समय खून में शुगर।",
+   "cghs_code": "LB055"
+  },
+  {
+   "id": "hba1c",
+   "match": "hba[1il]c|glycosylated|glycated",
+   "en": "HbA1c",
+   "hi": "HbA1c",
+   "specialty": "general_medicine",
+   "what_en": "The average blood sugar over the last 2 to 3 months.",
+   "what_hi": "पिछले 2-3 महीनों की औसत ब्लड शुगर।",
+   "cghs_code": "LB122"
+  },
+  {
+   "id": "chol",
+   "match": "total\\s+cholesterol|^cholesterol|s\\.?\\s*cholesterol",
+   "en": "Total cholesterol",
+   "hi": "कुल कोलेस्ट्रॉल",
+   "specialty": "general_medicine",
+   "what_en": "A fat-like substance in the blood. Part of a lipid profile.",
+   "what_hi": "खून में एक वसा जैसा पदार्थ। लिपिड प्रोफ़ाइल का हिस्सा।",
+   "cghs_code": "LB125"
+  },
+  {
+   "id": "ldl",
+   "match": "\\bldl\\b",
+   "en": "LDL cholesterol",
+   "hi": "LDL कोलेस्ट्रॉल",
+   "specialty": "general_medicine",
+   "what_en": "Often called 'bad' cholesterol, because high levels can build up in blood vessels.",
+   "what_hi": "इसे अक्सर 'खराब' कोलेस्ट्रॉल कहते हैं, क्योंकि ज़्यादा होने पर यह नसों में जम सकता है।",
+   "cghs_code": "LB125"
+  },
+  {
+   "id": "hdl",
+   "match": "\\bhdl\\b",
+   "en": "HDL cholesterol",
+   "hi": "HDL कोलेस्ट्रॉल",
+   "specialty": "general_medicine",
+   "what_en": "Often called 'good' cholesterol.",
+   "what_hi": "इसे अक्सर 'अच्छा' कोलेस्ट्रॉल कहते हैं।",
+   "cghs_code": "LB125"
+  },
+  {
+   "id": "tg",
+   "match": "triglyceride",
+   "en": "Triglycerides",
+   "hi": "ट्राइग्लिसराइड",
+   "specialty": "general_medicine",
+   "what_en": "A type of fat in the blood. Part of a lipid profile.",
+   "what_hi": "खून में एक तरह की वसा। लिपिड प्रोफ़ाइल का हिस्सा।",
+   "cghs_code": "LB125"
+  },
+  {
+   "id": "creat",
+   "match": "creatinine",
+   "en": "Creatinine",
+   "hi": "क्रिएटिनिन",
+   "specialty": "nephrology",
+   "what_en": "A waste product that the kidneys filter out of the blood.",
+   "what_hi": "एक अपशिष्ट पदार्थ जिसे किडनी खून से छानकर निकालती है।",
+   "cghs_code": "LB058"
+  },
+  {
+   "id": "urea",
+   "match": "\\burea\\b|\\bbun\\b",
+   "en": "Blood urea",
+   "hi": "ब्लड यूरिया",
+   "specialty": "nephrology",
+   "what_en": "A waste product that the kidneys remove from the blood.",
+   "what_hi": "एक अपशिष्ट पदार्थ जिसे किडनी खून से निकालती है।",
+   "cghs_code": "LB057"
+  },
+  {
+   "id": "uric",
+   "match": "uric\\s+acid",
+   "en": "Uric acid",
+   "hi": "यूरिक एसिड",
+   "specialty": "general_medicine",
+   "what_en": "A waste product made when the body breaks down certain foods.",
+   "what_hi": "कुछ खाद्य पदार्थों के टूटने से बनने वाला अपशिष्ट पदार्थ।",
+   "cghs_code": "LB066"
+  },
+  {
+   "id": "alt",
+   "match": "sgpt|\\balt\\b|alanine",
+   "en": "SGPT (ALT)",
+   "hi": "SGPT (ALT)",
+   "specialty": "general_medicine",
+   "what_en": "An enzyme found mostly in the liver. Part of a liver function test.",
+   "what_hi": "ज़्यादातर लिवर में पाया जाने वाला एंज़ाइम। लिवर फ़ंक्शन टेस्ट का हिस्सा।",
+   "cghs_code": "LB086"
+  },
+  {
+   "id": "ast",
+   "match": "sgot|\\bast\\b|aspartate",
+   "en": "SGOT (AST)",
+   "hi": "SGOT (AST)",
+   "specialty": "general_medicine",
+   "what_en": "An enzyme found in the liver and other organs. Part of a liver function test.",
+   "what_hi": "लिवर और अन्य अंगों में पाया जाने वाला एंज़ाइम। लिवर फ़ंक्शन टेस्ट का हिस्सा।",
+   "cghs_code": "LB087"
+  },
+  {
+   "id": "bili",
+   "match": "bilirubin",
+   "en": "Bilirubin",
+   "hi": "बिलीरुबिन",
+   "specialty": "general_medicine",
+   "what_en": "A yellow substance made when red blood cells break down. The liver clears it.",
+   "what_hi": "लाल रक्त कोशिकाओं के टूटने से बनने वाला पीला पदार्थ। लिवर इसे साफ़ करता है।",
+   "cghs_code": "LB067"
+  },
+  {
+   "id": "tsh",
+   "match": "\\btsh\\b|thyroid\\s+stimulating",
+   "en": "TSH",
+   "hi": "TSH (थायराइड)",
+   "specialty": "general_medicine",
+   "what_en": "A hormone that controls how much thyroid hormone the body makes.",
+   "what_hi": "एक हार्मोन जो तय करता है कि शरीर कितना थायराइड हार्मोन बनाए।",
+   "cghs_code": "LB161"
+  },
+  {
+   "id": "t3",
+   "match": "\\b(total\\s+|free\\s+|f)?t3\\b|triiodothyronine",
+   "en": "T3",
+   "hi": "T3",
+   "specialty": "general_medicine",
+   "what_en": "A thyroid hormone.",
+   "what_hi": "एक थायराइड हार्मोन।",
+   "cghs_code": "LB160"
+  },
+  {
+   "id": "t4",
+   "match": "\\b(total\\s+|free\\s+|f)?t4\\b|thyroxine",
+   "en": "T4",
+   "hi": "T4",
+   "specialty": "general_medicine",
+   "what_en": "A thyroid hormone.",
+   "what_hi": "एक थायराइड हार्मोन।",
+   "cghs_code": "LB160"
+  },
+  {
+   "id": "vitd",
+   "match": "vitamin\\s*d|25.?oh|hydroxy.*vitamin",
+   "en": "Vitamin D",
+   "hi": "विटामिन D",
+   "specialty": "general_medicine",
+   "what_en": "A vitamin that helps the body use calcium for bones.",
+   "what_hi": "एक विटामिन जो हड्डियों के लिए कैल्शियम के इस्तेमाल में मदद करता है।",
+   "cghs_code": "LB154"
+  },
+  {
+   "id": "b12",
+   "match": "b\\s*-?\\s*12|cobalamin",
+   "en": "Vitamin B12",
+   "hi": "विटामिन B12",
+   "specialty": "general_medicine",
+   "what_en": "A vitamin needed for healthy nerves and blood cells.",
+   "what_hi": "स्वस्थ नसों और रक्त कोशिकाओं के लिए ज़रूरी विटामिन।",
+   "cghs_code": "LB127"
+  },
+  {
+   "id": "na",
+   "match": "sodium|\\bna\\+?\\b",
+   "en": "Sodium",
+   "hi": "सोडियम",
+   "specialty": "general_medicine",
+   "what_en": "A salt (electrolyte) that helps balance water in the body.",
+   "what_hi": "एक लवण (इलेक्ट्रोलाइट) जो शरीर में पानी का संतुलन रखता है।",
+   "cghs_code": "LB092"
+  },
+  {
+   "id": "k",
+   "match": "potassium|\\bk\\+?\\b",
+   "en": "Potassium",
+   "hi": "पोटैशियम",
+   "specialty": "general_medicine",
+   "what_en": "A salt (electrolyte) that helps nerves and muscles, including the heart, work.",
+   "what_hi": "एक लवण जो नसों और मांसपेशियों, दिल समेत, के काम में मदद करता है।",
+   "cghs_code": "LB093"
+  },
+  {
+   "id": "ca",
+   "match": "calcium",
+   "en": "Calcium",
+   "hi": "कैल्शियम",
+   "specialty": "general_medicine",
+   "what_en": "A mineral needed for bones, muscles and nerves.",
+   "what_hi": "हड्डियों, मांसपेशियों और नसों के लिए ज़रूरी खनिज।",
+   "cghs_code": "LB077"
+  }
+ ]
+}

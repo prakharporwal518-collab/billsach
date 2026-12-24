@@ -25,6 +25,8 @@ const paths: Record<string, string> = {
   hospital: 'M4 21V5h16v16M9 21v-4h6v4M12 8v5m-2.5-2.5h5',
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   trash: 'M4 7h16M9 7V4h6v3m-8 0l1 13h8l1-13',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm5-2l5 5',
+  report: 'M8 4h8v3H8zM6 5H5v16h14V5h-1M8 15l2-3 2 2 2-4 2 3',
 }
 export function Icon({ name, className = 'w-6 h-6' }: { name: keyof typeof paths | string; className?: string }) {
   return <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
