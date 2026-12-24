@@ -11,7 +11,7 @@ export default function Layout() {
   const loc = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   if (loc.pathname.startsWith('/admin')) return <AdminShell />
-  const nav: [string, string, string][] = [['/', 'home', 'home'], ['/bill', 'bill', 'checkBill'], ['/plan', 'route', 'planTreatment'], ['/planner', 'cal', 'plans']]
+  const nav: [string, string, string][] = [['/', 'home', 'home'], ['/bill', 'bill', 'navBill'], ['/plan', 'route', 'navPlan'], ['/planner', 'cal', 'plans']]
   const top: [string, string][] = [['/bill', 'checkBill'], ['/plan', 'planTreatment'], ['/discover', 'findHospital'], ['/planner', 'plans']]
   const wide = ['/', '/plan', '/compare', '/discover', '/bill'].includes(loc.pathname) ? 'max-w-6xl' : 'max-w-3xl'
   return <div className="min-h-dvh flex flex-col pb-20 lg:pb-0">

@@ -41,7 +41,7 @@ const S = {
   savePlan: ['Save as plan', 'योजना सहेजें'],
   login: ['Login', 'लॉगिन'], logout: ['Logout', 'लॉगआउट'], register: ['Create account', 'खाता बनाएँ'],
   email: ['Email', 'ईमेल'], password: ['Password', 'पासवर्ड'],
-  home: ['Home', 'होम'], plans: ['My plans', 'मेरी योजनाएँ'], transparency: ['AI transparency', 'AI पारदर्शिता'], admin: ['Admin', 'एडमिन'],
+  home: ['Home', 'होम'], navBill: ['Check bill', 'बिल जाँच'], navPlan: ['Plan', 'इलाज योजना'], plans: ['My plans', 'मेरी योजनाएँ'], transparency: ['AI transparency', 'AI पारदर्शिता'], admin: ['Admin', 'एडमिन'],
   notDiagnosis: ['This is not a diagnosis. Please consult a doctor.', 'यह निदान नहीं है। कृपया डॉक्टर से सलाह लें।'],
   aboveBench: ['above government benchmark', 'सरकारी मानक से अधिक'],
   privateNote: ['Private hospitals may legally charge more than the government benchmark. Use this to ask informed questions.', 'निजी अस्पताल कानूनी रूप से सरकारी मानक से अधिक ले सकते हैं। इसका उपयोग सही सवाल पूछने के लिए करें।'],

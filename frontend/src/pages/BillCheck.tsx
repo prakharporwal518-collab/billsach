@@ -68,6 +68,9 @@ export default function BillCheck() {
     res.questions.length ? '\nPolite questions to ask the hospital are in BillSach.' : '',
     '\nPrivate hospitals may legally charge more than the government rate. This is not a final price.', `Check your bill: ${SITE}/bill`]).filter(Boolean).join('\n')
   // What "Listen" reads: the short summary, then only the lines above the benchmark (the full list is too long to hear).
+  const aboveLines = res ? res.rows.filter((o: any) => o.color === 'yellow' || o.color === 'red') : []
+  const billedAbove = aboveLines.reduce((a: number, o: any) => a + o.unit_price * o.qty, 0)
+  const govAbove = aboveLines.reduce((a: number, o: any) => a + o.benchmark * o.qty, 0)
   const above = flagged.filter((o: any) => o.ratio != null && (o.color === 'yellow' || o.color === 'red'))
   const otherAsk = flagged.length - above.length
   const spoken = !res ? '' : (hi
@@ -109,7 +112,6 @@ export default function BillCheck() {
       </div>
       <button className="btn-accent w-full text-lg" disabled={!!busy || !rows.some(r => r.description.trim())} onClick={check}>{hi ? 'सरकारी दर से जाँचें' : 'Check against government rates'}</button>
     </section>}
-    {!rows.length && !busy && <div className="card text-center muted py-6">{hi ? 'बिल डालें या नमूना बिल चुनें।' : 'Upload a bill or pick a sample to begin.'}</div>}
     </div>
     <div className="space-y-5 min-w-0">
     {busy && <section className="space-y-3" aria-busy="true">
@@ -129,17 +131,31 @@ export default function BillCheck() {
     </section>}
     {res && <section ref={resRef} className="space-y-3 bs-rise">
       <h2 className="text-xl font-bold text-teal-900">{hi ? '2. नतीजा' : '2. Result'}</h2>
-      <div className="card space-y-3">
-        <div className="grid grid-cols-4 text-center divide-x divide-rule">
+      <div className="card space-y-4">
+        {/* The headline finding comes first and big: how far the yellow and red lines sit above the government rate. */}
+        {res.summary.amount_above_benchmark > 0 ? <div className="space-y-3">
+          <p className="font-semibold text-teal-900">{hi ? `${aboveLines.length} पंक्तियाँ सरकारी दर से ऊपर, कुल` : `${aboveLines.length} ${aboveLines.length === 1 ? 'line is' : 'lines are'} above the government rate by`}</p>
+          <p className="display num text-[2.75rem] leading-none font-bold text-high"><CountUp value={res.summary.amount_above_benchmark} format={inr} ms={700} /></p>
+          <div className="space-y-2 pt-1" role="img" aria-label={hi ? `इन पंक्तियों का बिल ${inr(billedAbove)}, सरकारी दर ${inr(govAbove)}` : `Billed ${inr(billedAbove)} on these lines, government rate ${inr(govAbove)}`}>
+            {([[hi ? 'बिल में' : 'Billed', billedAbove, 'bg-high'], [hi ? 'सरकारी दर' : 'Government rate', govAbove, 'bg-teal-800']] as const).map(([l, v, c], k) =>
+              <div key={l} className="grid grid-cols-[6.5rem_1fr] items-center gap-3 text-sm">
+                <span className="text-black/70">{l}</span>
+                <span className="flex items-center gap-2 min-w-0"><span className={`h-3.5 rounded-[3px] ${c} bs-grow bs-fast ${k ? 'bs-delay' : ''}`} style={{ width: `${Math.max(4, (v / billedAbove) * 72)}%` }} /><b className="num whitespace-nowrap">{inr(v)}</b></span>
+              </div>)}
+          </div>
+          <p className="text-sm text-black/65">{hi ? 'निजी अस्पताल कानूनी रूप से अधिक ले सकते हैं। इसे विनम्र सवाल पूछने के लिए इस्तेमाल करें।' : 'Private hospitals may legally charge more. Use this to ask polite questions.'}</p>
+        </div> : <div className="space-y-1">
+          <p className="display text-2xl font-bold text-ok">{hi ? 'कोई पंक्ति सरकारी मानक से काफ़ी ऊपर नहीं' : 'No line is well above the government benchmark'}</p>
+          <p className="text-sm text-black/65">{hi ? 'फिर भी नीचे बिना मानक वाली पंक्तियाँ देखें।' : 'Still, look at the lines with no benchmark below.'}</p>
+        </div>}
+        <div className="grid grid-cols-4 text-center divide-x divide-rule border-t border-rule pt-3">
           {([['green', res.summary.green, 'text-ok'], ['yellow', res.summary.yellow, 'text-high'], ['red', res.summary.red, 'text-alarm'], ['grey', res.summary.no_benchmark, 'text-black/55']] as const).map(([k, n, c]) =>
-            <div key={k} className="px-1"><div className={`num text-3xl font-bold ${c}`}><CountUp value={n} ms={450} /></div><div className="text-[0.72rem] leading-tight text-black/65">{L(LABEL[k]).split('(')[0]}</div></div>)}
+            <div key={k} className="px-1"><div className={`num text-2xl font-bold ${c}`}><CountUp value={n} ms={450} /></div><div className="text-[0.72rem] leading-tight text-black/65">{L(LABEL[k]).split('(')[0]}</div></div>)}
         </div>
-        {res.summary.amount_above_benchmark > 0 && <p className="border-t border-rule pt-3">{hi ? 'पीली/लाल पंक्तियों में सरकारी दर से कुल अंतर' : 'Above the government rate on yellow and red lines'}: <b className="num text-lg"><CountUp value={res.summary.amount_above_benchmark} format={inr} ms={700} /></b></p>}
-        {res.total_mismatch && <p className="font-semibold text-alarm">{hi ? 'जोड़ में अंतर' : 'Total mismatch'}: {hi ? 'बिल का कुल' : 'bill says'} <span className="num">{inr(res.stated_total)}</span>, {hi ? 'पंक्तियों का जोड़' : 'lines add to'} <span className="num">{inr(res.computed_total)}</span></p>}
-        <p className="text-sm text-black/65">{p(res, 'note')}</p>
+        {res.total_mismatch && <p className="rounded-lg bg-alarm/5 border border-alarm/25 px-3 py-2 text-sm"><b className="text-alarm">{hi ? 'जोड़ में अंतर' : 'Total mismatch'}:</b> {hi ? 'बिल का कुल' : 'bill says'} <span className="num">{inr(res.stated_total)}</span>, {hi ? 'पंक्तियों का जोड़' : 'lines add to'} <span className="num">{inr(res.computed_total)}</span></p>}
+        <More className="text-sm" triggerClassName="text-teal-800 font-semibold" label={hi ? 'रंगों का मतलब' : 'What the colours mean'}><p className="text-black/70 pb-1">{p(res, 'note')}</p></More>
         <div className="border-t border-rule pt-3 space-y-2">
-          <SpeakButton text={spoken} hi={hi} className="w-full" />
-          <ShareButtons text={report} hi={hi} />
+          <ShareButtons text={report} hi={hi} extra={<SpeakButton text={spoken} hi={hi} className="px-2" />} />
           <p className="text-xs text-black/55">{hi ? 'रिपोर्ट में केवल बिल की पंक्तियाँ और दरें होती हैं, कोई नाम नहीं।' : 'The report has only bill lines and rates, no names.'}</p>
         </div>
       </div>
@@ -157,8 +173,7 @@ export default function BillCheck() {
         <p className="text-sm">{res.questions[0]}</p>
         <ol className="list-decimal pl-5 space-y-1 text-sm">{res.questions.slice(1, -1).map((q: string, i: number) => <li key={i}>{q}</li>)}</ol>
         <p className="text-sm">{res.questions[res.questions.length - 1]}</p>
-        <SpeakButton text={qText} hi={hi} className="w-full" />
-        <ShareButtons text={qText} hi={hi} />
+        <ShareButtons text={qText} hi={hi} extra={<SpeakButton text={qText} hi={hi} className="px-2" />} />
       </div>}
       <p className="text-xs text-black/55">{t('privateNote')}</p>
       <Link to="/planner" className="btn-ghost w-full">{hi ? 'खर्च अपनी योजना में दर्ज करें' : 'Record these expenses in my plan'}</Link>
