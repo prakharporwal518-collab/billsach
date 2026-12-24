@@ -6,7 +6,7 @@ import { inr, range } from '../lib/format'
 import { ErrorBox, Icon, Indicative, SEG, Skeleton, useMeta, PageHero } from '../components/ui'
 import EstimateLines from '../components/EstimateLines'
 import HospitalMap from '../components/HospitalMap'
-import { loadInputs, saveDraft } from '../lib/state'
+import { loadInputs, loadWeights, saveDraft } from '../lib/state'
 import { More } from '@/components/ui/more'
 
 export default function Compare() {
@@ -15,12 +15,14 @@ export default function Compare() {
   const { meta } = useMeta()
   const [sp] = useSearchParams()
   const nav = useNavigate()
-  const treatment = sp.get('treatment')!, home = sp.get('home')!, ward = sp.get('ward') || 'general'
+  const treatment = sp.get('treatment') || '', home = sp.get('home') || '', ward = sp.get('ward') || 'general'
   const ids = (sp.get('ids') || '').split(',').filter(Boolean)
   const [data, setData] = useState<any>(null), [ests, setEsts] = useState<Record<string, any>>({}), [err, setErr] = useState<any>(null)
+  const chosen = !!(treatment && home && ids.length)
   const load = () => {
+    if (!chosen) return
     setErr(null)
-    api('/api/hospitals/rank', { body: { treatment_id: treatment, home_city: home, ward, inputs: loadInputs(), limit: 50 } })
+    api('/api/hospitals/rank', { body: { treatment_id: treatment, home_city: home, ward, inputs: loadInputs(), weights: loadWeights(), limit: 50 } })
       .then(async r => {
         const rows = r.results.filter((x: any) => ids.includes(x.hospital.id))
         setData({ ...r, rows })
@@ -33,17 +35,21 @@ export default function Compare() {
       }).catch(setErr)
   }
   useEffect(load, [sp.toString()])
-  if (err) return <ErrorBox error={err} onRetry={load} />
+  const pickAgain = (msg: string) => <div className="card text-center py-8 space-y-4"><p className="text-lg">{msg}</p>
+    <Link to={treatment && home ? `/plan?treatment=${treatment}&home=${home}&ward=${ward}` : '/plan'} className="btn-primary">{hi ? 'अस्पताल चुनें' : 'Choose hospitals'}</Link></div>
+  if (!chosen) return pickAgain(hi ? 'तुलना के लिए पहले इलाज, शहर और 2 या 3 अस्पताल चुनें।' : 'To compare, first choose a treatment, your city and 2 or 3 hospitals.')
+  if (err) return <div className="space-y-4"><ErrorBox error={err} onRetry={load} />{err.status === 404 && pickAgain(hi ? 'यह लिंक पुराना या गलत है।' : 'This link is old or not correct.')}</div>
   if (!data || !meta) return <Skeleton rows={3} />
   const tr = meta.treatments.find((x: any) => x.id === treatment)
   const rows = data.rows
+  if (!rows.length) return pickAgain(hi ? 'चुने गए अस्पताल अब सूची में नहीं हैं।' : 'The hospitals in this link are no longer in the list.')
   const max = Math.max(1, ...rows.map((r: any) => r.trip.total.high || r.trip.total.typical || 0))
   const cheapest = Math.min(...rows.map((r: any) => r.trip.total.typical ?? 9e12))
   const best = rows[0]
   const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`
   const save = (r: any) => {
     saveDraft({ title: `${p(tr, 'name')} — ${r.hospital.district}`, treatment_id: treatment, city: r.hospital.city,
-      hospital_label: `${r.hospital.name} (${t(r.hospital.category)})`, budget: r.trip.total.high || r.trip.total.typical,
+      hospital_label: `${r.hospital.name} (${t(r.hospital.category)})`, budget: r.trip.total.high || r.trip.total.typical || 0,
       estimate: { medical: r.trip.medical, travel: r.trip.travel, stay: r.trip.stay, food: r.trip.food, lost_wages: r.trip.lost_wages, total: r.trip.total } })
     nav('/planner?new=1')
   }

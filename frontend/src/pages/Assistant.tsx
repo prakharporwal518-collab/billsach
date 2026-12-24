@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { EmergencyBar, ErrorBox, Icon, Loading, Select, useMeta, PageHero } from '../components/ui'
@@ -18,7 +18,13 @@ export default function Assistant() {
   const rec = useRef<any>(null)
   const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
   useEffect(() => () => rec.current?.abort?.(), [])
-  const ask = (body: any) => { setLoading(true); setErr(null); api('/api/assistant', { body: { lang, ...body } }).then(setRes).catch(setErr).finally(() => setLoading(false)) }
+  const last = useRef<any>(null)
+  const ask = (body: any) => {
+    if (body.text !== last.current?.text) setPick('')  // a treatment picked for the last question does not belong to this one
+    last.current = body; setLoading(true); setErr(null); api('/api/assistant', { body: { lang, ...body } }).then(setRes).catch(setErr).finally(() => setLoading(false))
+  }
+  const shownLang = useRef(lang)  // the answer is written by the server in one language: ask again after a switch
+  useEffect(() => { if (shownLang.current !== lang) { shownLang.current = lang; if (res && last.current) ask(last.current) } }, [lang])
   const voice = () => {
     if (!SR) return setVoiceErr(hi ? 'इस ब्राउज़र में आवाज़ से लिखना उपलब्ध नहीं है। कृपया टाइप करें।' : 'Voice input is not supported in this browser. Please type instead.')
     if (listening) return rec.current?.stop()
@@ -57,7 +63,7 @@ export default function Assistant() {
     {res?.type === 'emergency' && <><EmergencyBar selfHarm={res.self_harm} /><div className="card space-y-3"><p className="font-semibold text-lg">{res.message}</p><SpeakButton text={res.message} hi={hi} className="w-full" /></div></>}
     {res?.type === 'followup' && <div className="card space-y-3">
       <p className="font-semibold text-lg text-teal-900">{res.question}</p>
-      <div className="grid gap-2">{res.options.map((o: any) => <button key={o.specialty} className="btn-ghost justify-start text-left" onClick={() => ask({ text: text, chosen_specialty: o.specialty })}>{o.label}</button>)}</div>
+      <div className="grid gap-2">{res.options.map((o: any) => <button key={o.specialty} className="btn-ghost justify-start text-left" onClick={() => ask({ text: last.current?.text ?? text, chosen_specialty: o.specialty })}>{o.label}</button>)}</div>
     </div>}
     {res?.type === 'specialty' && <section className="space-y-4">
       <div className="rounded-2xl bg-white border border-rule overflow-hidden shadow-[0_1px_0_var(--color-rule)]">
@@ -70,7 +76,7 @@ export default function Assistant() {
           <p className="text-xs text-black/55 flex flex-wrap gap-x-3">
             {res.via === 'classifier' && <span>{hi ? 'AI भरोसा' : 'AI confidence'}: <span className="num">{Math.round(res.confidence * 100)}%</span></span>}
             <span>{hi ? 'तरीका' : 'Method'}: {res.via}, {res.engine}</span>
-            <a className="underline" href="/transparency">{t('transparency')}</a></p>
+            <Link className="underline" to="/transparency">{t('transparency')}</Link></p>
           <SpeakButton text={`${res.message} ${res.disclaimer}`} hi={hi} className="w-full" />
           <ShareButtons hi={hi} text={hi ? `BillSach सुझाव: ${res.specialty_hi} विभाग के डॉक्टर से मिलें।\n${res.disclaimer}\n${SITE}/assistant` : `BillSach suggestion: see a ${res.specialty_en} doctor.\n${res.disclaimer}\n${SITE}/assistant`} />
         </div>

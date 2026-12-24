@@ -17,7 +17,9 @@ export default function Account() {
   if (!ready) return <Skeleton />
   if (!user) return <Navigate to="/login" />
   const exportData = async () => {
-    const d = await api('/api/auth/export'); const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }))
+    let d: any
+    try { d = await api('/api/auth/export') } catch (e) { return setErr(e) }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a'); a.href = url; a.download = 'billsach-my-data.json'; a.click(); URL.revokeObjectURL(url)
   }
   const withdraw = async () => {

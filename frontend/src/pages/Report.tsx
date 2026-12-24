@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
@@ -32,15 +32,30 @@ export default function Report() {
   const [city, setCity] = useState('bhopal'), [busy, setBusy] = useState(''), [err, setErr] = useState<any>(null), [res, setRes] = useState<any>(null), [note, setNote] = useState('')
   const got = (r: any) => { setRows(r.rows); setRes(null); setNote(r.rows.length ? '' : (hi ? 'कोई जाँच-पंक्ति नहीं पढ़ी जा सकी। साफ़ फ़ोटो लें, या टेक्स्ट चिपकाएँ।' : 'No test lines could be read. Take a clearer photo, or paste the text.')) }
   const go = async (label: string, f: () => Promise<any>) => { setBusy(label); setErr(null); try { got(await f()) } catch (e) { setErr(e) } finally { setBusy('') } }
-  const upload = (file: File) => { setSample(null); const fd = new FormData(); fd.append('file', file); go(hi ? 'रिपोर्ट पढ़ी जा रही है… पहली बार एक मिनट तक लग सकता है।' : 'Reading the report… The first time can take up to a minute.', () => api('/api/report/read', { form: fd })) }
+  const upload = (file: File) => {
+    if (file.size > 5 * 1024 * 1024) return setErr(new Error(hi ? 'फ़ाइल 5 MB से बड़ी है' : 'File is larger than 5 MB'))
+    setSample(null); setRows([]); const fd = new FormData(); fd.append('file', file); go(hi ? 'रिपोर्ट पढ़ी जा रही है… पहली बार एक मिनट तक लग सकता है।' : 'Reading the report… The first time can take up to a minute.', () => api('/api/report/read', { form: fd })) }
   const fromText = (text: string, s: any = null) => { setSample(s); go(hi ? 'पढ़ा जा रहा है…' : 'Reading…', () => api('/api/report/read-text', { body: { text } })) }
   const upd = (i: number, k: keyof Row, v: string) => setRows(rs => rs.map((r, j) => j === i ? { ...r, [k]: v } : r))
-  const explain = async () => {
+  // An old explanation must not sit next to changed values; and the text is written by the server in one language.
+  useEffect(() => { setRes(null) }, [rows, city])
+  const shownLang = useRef(lang)
+  useEffect(() => { if (shownLang.current !== lang) { shownLang.current = lang; if (res) explain(false) } }, [lang])
+  const explain = async (scroll = true) => {
+    // Say which row is incomplete instead of leaving it out silently.
+    const ok = (v: any) => v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= 0
+    const blank = (v: any) => v === '' || v == null
+    const used = rows.filter(r => r.name.trim() || !blank(r.value))
+    const bad = used.find(r => !r.name.trim() || !ok(r.value) || (blank(r.low) && blank(r.high)) || (!blank(r.low) && !ok(r.low)) || (!blank(r.high) && !ok(r.high))
+      || (ok(r.low) && ok(r.high) && Number(r.low) > Number(r.high)))
+    if (bad || !used.length) return setErr(new Error(!used.length ? (hi ? 'कम से कम एक जाँच भरें।' : 'Fill in at least one test.')
+      : hi ? `"${bad!.name || 'बिना नाम की जाँच'}" की पंक्ति अधूरी है। नाम, मान और रिपोर्ट पर छपी रेंज संख्या में भरें, या पंक्ति हटा दें।`
+        : `The row "${bad!.name || 'with no name'}" is incomplete. Fill in the name, the value and the range printed on the report as numbers, or delete the row.`))
     setBusy(hi ? 'समझाया जा रहा है…' : 'Explaining…'); setErr(null)
     try {
-      const body = { lang, city, rows: rows.filter(r => r.name.trim() && r.value !== '' && (r.low !== '' || r.high !== '')).map(r => ({ name: r.name, unit: r.unit, value: Number(r.value), low: num(r.low), high: num(r.high) })) }
+      const body = { lang, city, rows: used.map(r => ({ name: r.name, unit: r.unit, value: Number(r.value), low: num(r.low), high: num(r.high) })) }
       setRes(await api('/api/report/summary', { body }))
-      setTimeout(() => document.getElementById('report-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+      if (scroll) setTimeout(() => document.getElementById('report-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
     } catch (e) { setErr(e) } finally { setBusy('') }
   }
   const outside = res ? res.rows.filter((r: any) => r.status !== 'within') : []
@@ -56,7 +71,7 @@ export default function Report() {
     <div className="space-y-5 min-w-0">
       <section className="card space-y-3">
         <label className="btn-primary w-full cursor-pointer"><Icon name="upload" />{hi ? 'रिपोर्ट की फ़ोटो / PDF डालें' : 'Upload report photo / PDF'}
-          <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={e => e.target.files?.[0] && upload(e.target.files[0])} /></label>
+          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f) }} /></label>
         <p className="font-semibold text-sm">{hi ? 'या एक नमूना रिपोर्ट आज़माएँ (काल्पनिक नाम और मान)' : 'Or try a sample report (made-up names and values)'}</p>
         <div className="grid gap-2">{(samples || []).map(s => <button key={s.id} className={`btn-ghost justify-start ${sample?.id === s.id ? 'ring-2 ring-teal-700' : ''}`} onClick={() => fromText(s.text, s)}><Icon name="report" />{p(s, 'title')}</button>)}</div>
         {sample && <a className="text-sm text-teal-700 underline" href={sample.image} download>{hi ? 'OCR जाँचने के लिए इस नमूने की फ़ोटो डाउनलोड करें' : 'Download this sample as a photo to test OCR'}</a>}
@@ -80,7 +95,7 @@ export default function Report() {
           <Select label={hi ? 'दोबारा जाँच की दर किस शहर की' : 'City for repeat-test rates'} value={city} onChange={setCity} options={(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])} />
           <button className="btn-ghost" onClick={() => setRows([...rows, { name: '', value: '', unit: '', low: '', high: '' }])}>+ {hi ? 'पंक्ति' : 'Row'}</button>
         </div>
-        <button className="btn-accent w-full text-lg" disabled={!!busy || !rows.length} onClick={explain}>{hi ? 'मेरी रिपोर्ट समझाएँ' : 'Explain my report'}</button>
+        <button className="btn-accent w-full text-lg" disabled={!!busy || !rows.length} onClick={() => explain()}>{hi ? 'मेरी रिपोर्ट समझाएँ' : 'Explain my report'}</button>
       </section>}
     </div>
 

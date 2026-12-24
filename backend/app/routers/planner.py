@@ -1,7 +1,9 @@
+import json, math
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import User, Plan, Expense, Task, Reminder, HealthProfile
@@ -29,6 +31,8 @@ def own(db, u, pid) -> Plan:
         raise HTTPException(404, "Plan not found")
     return p
 
+PARTS = ("medical", "travel", "stay", "food", "lost_wages")
+
 class PlanIn(BaseModel):
     title: str = Field(..., max_length=200)
     treatment_id: str = Field("", max_length=60)
@@ -37,6 +41,18 @@ class PlanIn(BaseModel):
     budget: float = Field(0, ge=0, le=1e9)
     estimate: dict = {}
     lang: str = "en"
+
+    @field_validator("estimate")
+    @classmethod
+    def plain_numbers(cls, e: dict):
+        for k in PARTS:
+            v = e.get(k)
+            v = v.get("typical") if isinstance(v, dict) else v
+            if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v <= 1e9):
+                raise ValueError(f"{k} must be an amount in rupees")
+        if len(json.dumps(e)) > 20000:
+            raise ValueError("Estimate is too large")
+        return e
 
 @router.get("")
 def list_plans(u: User = Depends(current_user), db: Session = Depends(get_db)):
@@ -81,28 +97,37 @@ def delete_plan(pid: int, u: User = Depends(current_user), db: Session = Depends
     db.delete(own(db, u, pid)); db.commit(); return {"deleted": True}
 
 class ExpenseIn(BaseModel):
-    label: str = Field(..., max_length=200)
+    label: str = Field(..., min_length=1, max_length=200)
     planned: float = Field(0, ge=0, le=1e9)
     paid: float = Field(0, ge=0, le=1e9)
 
 class TaskIn(BaseModel):
-    text: str = Field(..., max_length=300)
+    text: str = Field(..., min_length=1, max_length=300)
     done: bool = False
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
 class ReminderIn(BaseModel):
-    title: str = Field(..., max_length=200)
+    title: str = Field(..., min_length=1, max_length=200)
     at: datetime
 
     @field_validator("at")
     @classmethod
     def to_utc(cls, v: datetime):  # store naive UTC (SQLite drops tz); naive input is treated as IST
+        if not 2000 <= v.year <= 2100:
+            raise ValueError("Please choose a valid date")
         return (v if v.tzinfo else v.replace(tzinfo=IST)).astimezone(timezone.utc).replace(tzinfo=None)
     kind: str = Field("appointment", max_length=20)
     note: str = Field("", max_length=500)
 
 CHILD = {"expenses": (Expense, ExpenseIn), "tasks": (Task, TaskIn), "reminders": (Reminder, ReminderIn)}
+
+def _parse(S, data: dict) -> dict:
+    """The item type is only known from the path, so we validate here and answer 422 like any other form error."""
+    try:
+        return S(**data).model_dump()
+    except ValidationError as e:
+        raise RequestValidationError(e.errors())
 
 def _child(kind):
     if kind not in CHILD:
@@ -112,7 +137,7 @@ def _child(kind):
 @router.post("/{pid}/{kind}")
 def add_child(pid: int, kind: str, body: dict, u: User = Depends(current_user), db: Session = Depends(get_db)):
     M, S = _child(kind); p = own(db, u, pid)
-    data = S(**body).model_dump()
+    data = _parse(S, body)
     getattr(p, kind).append(M(**data)); db.commit(); return plan_dict(p)
 
 @router.patch("/{pid}/{kind}/{cid}")
@@ -122,7 +147,9 @@ def edit_child(pid: int, kind: str, cid: int, body: dict, u: User = Depends(curr
     if not obj or obj.plan_id != p.id:
         raise HTTPException(404, "Not found")
     cur = {k: getattr(obj, k) for k in S.model_fields}
-    for k, v in S(**{**cur, **body}).model_dump().items():
+    if isinstance(cur.get("at"), datetime) and not cur["at"].tzinfo:
+        cur["at"] = cur["at"].replace(tzinfo=timezone.utc)  # stored as UTC; without this it would be read again as IST and move by 5:30
+    for k, v in _parse(S, {**cur, **body}).items():
         setattr(obj, k, v)
     db.commit(); return plan_dict(p)
 
@@ -135,7 +162,7 @@ def del_child(pid: int, kind: str, cid: int, u: User = Depends(current_user), db
     db.delete(obj); db.commit(); db.refresh(p); return plan_dict(p)
 
 def _esc(s: str) -> str:
-    return s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+    return s.replace("\r", "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 @router.get("/{pid}/ics")
 def ics(pid: int, u: User = Depends(current_user), db: Session = Depends(get_db)):

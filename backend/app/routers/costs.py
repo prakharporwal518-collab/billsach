@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -103,7 +103,7 @@ class RankIn(BaseModel):
     treatment_id: str
     home_city: str
     ward: Ward = "semi_private"
-    weights: dict[str, float] | None = None
+    weights: dict[str, Annotated[float, Field(ge=0, le=100)]] | None = None
     cities: list[str] | None = None
     emergency_only: bool = False
     inputs: YatraInputs | None = None

@@ -20,7 +20,8 @@ export default function Login({ admin }: { admin?: boolean }) {
       const r = await api(`/api/auth/${mode}`, { body: { email, password: pw } })
       if (admin && r.role !== 'admin') throw new Error(hi ? 'यह एडमिन खाता नहीं है' : 'This is not an admin account')
       await login(r.token)
-      nav(admin ? '/admin' : sp.get('next') || '/planner')
+      const next = sp.get('next') || ''
+      nav(admin ? '/admin' : /^\/(?!\/)/.test(next) ? next : '/planner')  // only paths inside this site
     } catch (e) { setErr(e) } finally { setBusy(false) }
   }
   const points = hi ? ['बिल जाँच और खर्च तुलना बिना लॉगिन के चलती है', 'बिल की तस्वीर कभी सहेजी नहीं जाती', 'कभी भी अपना सारा डेटा हमेशा के लिए मिटा सकते हैं']
@@ -36,7 +37,7 @@ export default function Login({ admin }: { admin?: boolean }) {
             <TabsTrigger value="register">{hi ? 'नया खाता बनाएँ' : 'Create account'}</TabsTrigger>
           </TabsList></Tabs>}
         <label className="block"><span className="label">{t('email')}</span><input className="field" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <label className="block"><span className="label">{t('password')}</span><input className="field" type="password" minLength={8} required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} aria-describedby={mode === 'register' ? 'pwhint' : undefined} />
+        <label className="block"><span className="label">{t('password')}</span><input className="field" type="password" minLength={mode === 'register' ? 8 : undefined} required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={pw} onChange={e => setPw(e.target.value)} aria-describedby={mode === 'register' ? 'pwhint' : undefined} />
           {mode === 'register' && <span id="pwhint" className="block text-sm text-black/60 mt-1">{hi ? 'कम से कम 8 अक्षर' : 'At least 8 characters'}</span>}</label>
         {err && <ErrorBox error={err} />}
         <button className={`${mode === 'register' ? 'btn-accent' : 'btn-primary'} w-full`} disabled={busy}>{busy ? (hi ? 'रुकिए…' : 'Please wait…') : mode === 'login' ? t('login') : t('register')}</button>

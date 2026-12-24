@@ -91,7 +91,7 @@ export default function Discover() {
     {emergency && <EmergencyBar />}
     <PageHero icon="hospital" tone={emergency ? 'alarm' : 'teal'} title={<>{emergency ? (hi ? '24x7 इमरजेंसी वाले अस्पताल' : 'Hospitals with 24x7 emergency') : t('findHospital')}</>} sub={<>{hi ? 'सरकारी राष्ट्रीय अस्पताल निर्देशिका से असली अस्पताल। जो जानकारी नहीं है, वह "उपलब्ध नहीं" लिखी है।' : 'Real hospitals from the government\u2019s National Hospital Directory. Anything it does not state shows as "Not available".'}</>} />
     <div className="grid gap-5 lg:grid-cols-[23rem_1fr] lg:gap-8 lg:items-start">
-    <aside className="space-y-3 lg:sticky lg:top-24">
+    <aside className="space-y-3 min-w-0 lg:sticky lg:top-24">
       <ToggleGroup type="single" variant="outline" className="w-auto overflow-x-auto -mx-4 px-4 pb-1 lg:flex-wrap lg:overflow-visible lg:mx-0 lg:px-0" aria-label={t('city')} value={city || 'all'} onValueChange={v => v && setCity(v === 'all' ? '' : v)}>{[['all', t('all')] as [string, string], ...(meta?.cities || []).map((c: any): [string, string] => [c.id, p(c, 'name')])].map(([id, name]) =>
         <ToggleGroupItem key={id} value={id}>{name}</ToggleGroupItem>)}</ToggleGroup>
       <div role="group" aria-label={hi ? 'दूरी' : 'Distance'} className="space-y-1">

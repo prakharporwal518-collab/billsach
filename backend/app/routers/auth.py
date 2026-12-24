@@ -4,13 +4,13 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import User, HealthProfile, Plan
-from ..security import hash_password, verify_password, make_token, current_user, rate_limit
+from ..security import hash_password, verify_password, make_token, current_user, check_rate
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 CONSENT_VERSION = "2026-12-v1"
 
 def strict_limit(request: Request):
-    rate_limit(request, limit=10)
+    check_rate(request, 10)
 
 class Creds(BaseModel):
     email: str = Field(..., max_length=200)
@@ -23,6 +23,9 @@ class Creds(BaseModel):
             raise ValueError("Invalid email")
         return e
 
+class LoginIn(Creds):
+    password: str = Field(..., min_length=1, max_length=128)  # a short password is simply wrong, not a form error
+
 @router.post("/register", dependencies=[Depends(strict_limit)])
 def register(c: Creds, db: Session = Depends(get_db)):
     if db.query(User).filter_by(email=c.email).first():
@@ -32,7 +35,7 @@ def register(c: Creds, db: Session = Depends(get_db)):
     return {"token": make_token(u.id, u.role)}
 
 @router.post("/login", dependencies=[Depends(strict_limit)])
-def login(c: Creds, db: Session = Depends(get_db)):
+def login(c: LoginIn, db: Session = Depends(get_db)):
     u = db.query(User).filter_by(email=c.email).first()
     if not u or not verify_password(c.password, u.password_hash):
         raise HTTPException(401, "Wrong email or password")
