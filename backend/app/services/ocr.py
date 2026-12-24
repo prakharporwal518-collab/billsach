@@ -1,5 +1,6 @@
 """OCR / PDF text extraction, entirely in memory. Uploaded files are never written to disk or stored."""
-import io, re
+import io, os, re
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")  # Tesseract threads thrash on a small shared CPU
 import numpy as np
 
 def _prep(img_bgr):
@@ -8,7 +9,7 @@ def _prep(img_bgr):
     h, w = g.shape
     if w < 1500:  # upscale small phone photos for Tesseract
         g = cv2.resize(g, None, fx=1500 / w, fy=1500 / w, interpolation=cv2.INTER_CUBIC)
-    g = cv2.fastNlMeansDenoising(g, h=12)
+    g = cv2.medianBlur(g, 3)  # light denoise; fastNlMeansDenoising was over half the time on a small server CPU
     b = cv2.adaptiveThreshold(g, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 15)
     # Bordered tables: Tesseract reads ruled lines as text and loses the rows. Find long horizontal and vertical
     # strokes and paint them white, leaving only the writing.

@@ -33,7 +33,7 @@ export default function BillCheck() {
     setErr(null); setRes(null); setSample(null)
     if (f.size > 5 * 1024 * 1024) return setErr(new Error(hi ? 'फ़ाइल 5 MB से बड़ी है' : 'File is larger than 5 MB'))
     const fd = new FormData(); fd.append('file', f)
-    setBusy(hi ? 'बिल पढ़ रहे हैं (OCR)…' : 'Reading your bill (OCR)…')
+    setBusy(hi ? 'बिल पढ़ रहे हैं (OCR)… पहली बार में एक मिनट तक लग सकता है।' : 'Reading your bill (OCR)… The first time can take up to a minute.')
     try { const r = await api('/api/bill/extract', { form: fd }); setRows(r.rows.length ? r.rows : [{ description: '', qty: 1, unit_price: 0, amount: 0 }]); setRaw(r.raw_text) }
     catch (e) { setErr(e) } finally { setBusy('') }
   }
