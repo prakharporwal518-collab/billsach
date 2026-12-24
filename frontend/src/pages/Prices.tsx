@@ -11,6 +11,11 @@ const QUICK: [string, string][] = [['Consultation OPD', 'डॉक्टर क�
   ['CT head', 'सीटी स्कैन सिर'], ['HbA1c', 'HbA1c'], ['Lipid profile', 'कोलेस्ट्रॉल'], ['Thyroid TSH', 'थायराइड'], ['X ray chest', 'एक्स रे छाती'], ['ECG', 'ईसीजी']]
 const KIND: Record<string, [string, string]> = { consultation: ['Consultation', 'परामर्श'], test: ['Lab test', 'लैब जाँच'], scan: ['Scan / X-ray', 'स्कैन / एक्स-रे'], procedure: ['Procedure', 'प्रक्रिया'] }
 
+// Two different kinds of certainty, so two different labels. The government price itself is official: what can be wrong is
+// whether the words typed mean this row. The private price is our own estimate, and always low confidence.
+const LEVEL: Record<string, [string, string]> = { high: ['high', 'पक्का'], medium: ['medium', 'मध्यम'], low: ['low', 'कम'] }
+const TAG = 'whitespace-normal text-left leading-snug rounded-lg px-2 py-1 mt-1.5'
+
 export default function Prices() {
   const { t, p, lang } = useI18n()
   const hi = lang === 'hi'
@@ -67,20 +72,26 @@ export default function Prices() {
               <p className="text-sm text-black/65">{hi ? 'सरकारी दर (CGHS)' : 'Government rate (CGHS)'}</p>
               <p className="display num text-3xl font-bold text-teal-900">{inr(r.government.non_nabh)}</p>
               {r.government.nabh !== r.government.non_nabh && <p className="text-sm">NABH: <span className="num">{inr(r.government.nabh)}</span></p>}
+              <p className="text-sm font-semibold mt-1.5">{/placeholder/i.test(r.government.source) ? t('placeholder') : hi ? 'आधिकारिक दर' : 'Official rate'}</p>
+              <Badge className={`bg-teal-100 text-teal-900 ${TAG}`}>{hi ? 'नाम का मिलान' : 'Name match'}: {(LEVEL[r.government.confidence] || LEVEL.low)[hi ? 1 : 0]}</Badge>
             </div>
             <div className="rounded-xl bg-saffron-100/60 p-3">
               <p className="text-sm text-black/65">{p(r.estimate, 'category')}</p>
               <p className="display num text-2xl font-bold">{inr(r.estimate.low)} – {inr(r.estimate.high)}</p>
               <p className="text-sm">{hi ? 'आम तौर पर' : 'Typical'} <span className="num font-semibold">{inr(r.estimate.typical)}</span></p>
+              <p className="text-sm font-semibold mt-1.5">{hi ? 'हमारा अनुमान' : 'Our estimate'}</p>
+              <Badge className={`bg-white text-ink border-saffron/40 ${TAG}`}>{hi ? 'भरोसा: कम' : 'Low confidence'}</Badge>
+              <p className="text-sm text-black/70 mt-1.5">{hi ? 'यह दाम किसी अस्पताल ने नहीं बताया है।' : 'No hospital gave us this price.'}</p>
             </div>
           </div>
           <div className="text-sm space-y-1">
-            <SourceLine source={r.government.source} date={r.government.date} confidence={r.government.confidence} />
+            <SourceLine source={r.government.source} date={r.government.date} />
             <div className="text-black/65 pt-1"><p className="flex flex-wrap items-center gap-2"><Indicative />{hi ? 'निजी अनुमान: CGHS दर × हमारा अनुमानित गुणक।' : 'Private estimate: CGHS rate × our assumed multiplier.'}</p>
-              <SourceLine source={r.estimate.source} date={r.estimate.date} confidence="low" /></div>
+              <SourceLine source={r.estimate.source} date={r.estimate.date} /></div>
           </div>
         </article>)}
         {res.results.length > 0 && <p className="text-sm border-l-4 border-saffron pl-3">{hi ? `${cityName} की CGHS दर। निजी अस्पताल कानूनी रूप से इससे ज़्यादा ले सकते हैं। अस्पताल से उनकी दर पहले पूछ लें।` : `CGHS rate for ${cityName}. Private hospitals may legally charge more. Ask the hospital for its rate first.`}</p>}
+        {res.results.length > 0 && <p className="text-sm text-black/65">{hi ? '"नाम का मिलान" बताता है कि आपके लिखे शब्द सूची के इस नाम से कितने मिलते हैं। नाम एक बार ज़रूर देख लें।' : '"Name match" shows how closely your words fit this name in the list. Please check the name.'}</p>}
         {res.results.length > 0 && <Link to="/discover" className="btn-ghost w-full"><Icon name="hospital" />{hi ? 'पास के अस्पताल देखें' : 'See hospitals near you'}</Link>}
       </>}
       {!busy && !res && !err && <div className="card text-black/65">{hi ? 'ऊपर कोई नाम लिखें या एक आम खोज चुनें।' : 'Type a name above or pick a common search.'}</div>}
