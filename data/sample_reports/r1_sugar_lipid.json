@@ -1,0 +1,8 @@
+{
+ "id": "r1_sugar_lipid",
+ "title_en": "Sugar and cholesterol check (synthetic)",
+ "title_hi": "शुगर और कोलेस्ट्रॉल जाँच (नमूना)",
+ "image": "/samples/r1_sugar_lipid.png",
+ "synthetic": true,
+ "text": "Sample Path Lab (fictional)\nSYNTHETIC SAMPLE REPORT - not a real person\nPatient Name: Sunil Verma (fictional), 54 Y, M\nRef. by: Dr. Example (fictional)\nDate: 01/12/2026\nTest Result Unit Reference range\nFasting Blood Sugar 138 mg/dL 70 - 100\nPost Prandial Blood Sugar 196 mg/dL 70 - 140\nHbA1c 7.4 % 4.0 - 5.6\nTotal Cholesterol 232 mg/dL < 200\nLDL Cholesterol 158 mg/dL < 100\nHDL Cholesterol 36 mg/dL > 40\nTriglycerides 190 mg/dL < 150\nSerum Creatinine 1.1 mg/dL 0.7 - 1.3"
+}

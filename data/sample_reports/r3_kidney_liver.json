@@ -1,0 +1,8 @@
+{
+ "id": "r3_kidney_liver",
+ "title_en": "Kidney and liver check (synthetic)",
+ "title_hi": "किडनी और लिवर जाँच (नमूना)",
+ "image": "/samples/r3_kidney_liver.png",
+ "synthetic": true,
+ "text": "Sample Health Lab (fictional)\nSYNTHETIC SAMPLE REPORT - not a real person\nPatient Name: Ramesh Patel (fictional), 62 Y, M\nRef. by: Dr. Example (fictional)\nDate: 01/12/2026\nTest Result Unit Reference range\nSerum Creatinine 1.0 mg/dL 0.7 - 1.3\nBlood Urea 32 mg/dL 15 - 45\nUric Acid 6.1 mg/dL 3.5 - 7.2\nSodium 139 mmol/L 135 - 145\nPotassium 4.3 mmol/L 3.5 - 5.1\nSGPT (ALT) 28 U/L 0 - 41\nSGOT (AST) 26 U/L 0 - 40\nTotal Bilirubin 0.8 mg/dL 0.2 - 1.2"
+}
