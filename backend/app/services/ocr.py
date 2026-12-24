@@ -69,6 +69,25 @@ def _clean_line(line: str) -> str:
     line = re.sub(r"(?<=\s)(\d+)\.{1,3}(?=\s)", r"\1", line)          # '3.' or '1...' read for a quantity
     return re.sub(r"\s{2,}", " ", line).strip()
 
+def _close(q: float, r: float, a: float) -> bool:
+    return 0 < q <= 1000 and r > 0 and abs(q * r - a) <= max(1.0, 0.005 * a)
+
+def _pick_numbers(nums: list[float]) -> tuple[list[float], list[float] | None]:
+    """A line can end with more than 3 numbers when the rupee sign is read as a digit ('1 20,000 2 20,000').
+    Pick qty, rate, amount (amount = last) so that qty x rate = amount, nearest the end. Numbers before the
+    chosen qty are returned to go back into the name; numbers between the chosen ones are dropped as misreads."""
+    if len(nums) <= 3:
+        return nums, None
+    k = len(nums) - 1
+    for j in range(k - 1, 0, -1):
+        for i in range(j - 1, -1, -1):
+            if _close(nums[i], nums[j], nums[k]):
+                return [nums[i], nums[j], nums[k]], nums[:i]
+    # Nothing adds up (the bill itself may be wrong): drop a lone small number sitting between two money
+    # amounts, which is the usual rupee-sign misread, and keep the rest as qty, rate, amount.
+    kept = [x for n, x in enumerate(nums) if not (0 < n < k and x < 10 and nums[n - 1] >= 100 and nums[n + 1] >= 100)]
+    return kept[-3:], kept[:-3]
+
 def parse_rows(text: str) -> list[dict]:
     """Heuristic: a bill line = description followed by 1-3 numbers (qty, rate, amount).
     Rows whose quantity we corrected carry check=True so the person looks at them before checking."""
@@ -77,18 +96,28 @@ def parse_rows(text: str) -> list[dict]:
         line = _clean_line(line).strip(" |:-")
         if len(line) < 4 or SKIP.search(line) or TOTAL_LINE.search(line) or NET_LINE.search(line):
             continue
-        m = re.match(rf"^(.*?[A-Za-z\u0900-\u097F].*?)\s+{NUM}(?:\s+{NUM})?(?:\s+{NUM})?\s*$", line)
+        m = re.match(rf"^(.*?[A-Za-z\u0900-\u0965\u0970-\u097F].*?)((?:\s+{NUM}){{1,5}})\s*$", line)
         if not m:
+            # A short name read with no letters at all ('080' for 'CBC'): accept only a strict
+            # 'name qty rate amount' line whose numbers agree, so dates and phone numbers never become rows.
+            g = re.match(rf"^(\S{{2,8}})\s+{NUM}\s+{NUM}\s+{NUM}\s*$", line)
+            if g and not re.search(r"\d{1,2}[/.-]\d{1,2}", g.group(1)):  # not a date
+                q, r_, a = (float(x.replace(",", "")) for x in g.groups()[1:])
+                if 0 < q <= 100 and r_ > 0 and abs(q * r_ - a) <= max(1.0, 0.005 * a):
+                    rows.append({"description": g.group(1), "qty": q, "unit_price": r_, "amount": a, "check": True, "_garbled": True})
             continue
-        desc = re.sub(r"\s{2,}", " ", m.group(1)).strip(" .:-|")
+        desc = m.group(1)
+        nums, dropped = _pick_numbers([float(x.replace(",", "")) for x in m.group(2).split()])
+        if dropped is not None:  # numbers before qty that were not junk stay in the name ('Dialysis session 2')
+            desc = (desc + " " + " ".join(f"{x:g}" for x in dropped)).strip()
+        desc = re.sub(r"\s{2,}", " ", desc).strip(" .:-|")
         desc = re.sub(r"^\d{1,3}\s*[.)]?\s+(?=\D)", "", desc)  # serial number column ('1', '2.', '3)')
-        nums = [float(x.replace(",", "")) for x in m.groups()[1:] if x]
         # A garbled name ('७80' for 'CBC') on a line that still has qty, rate and amount: keep it, so no money is
         # silently dropped, and ask the person to fix the name.
-        garbled = not re.search(r"[A-Za-z\u0900-\u097F]{2}", desc)
+        garbled = not re.search(r"[A-Za-z\u0900-\u0965\u0970-\u097F]{2}", desc)
         if garbled and len(nums) < 2:
             continue
-        check = garbled
+        check = garbled or len(m.group(2).split()) > 3  # a stray number was dropped from the line
         if len(nums) == 3:
             qty, rate, amt = nums
             # A misread quantity ('14' for '1'): if amount / rate is a whole number, trust the two money columns.
@@ -102,8 +131,42 @@ def parse_rows(text: str) -> list[dict]:
             qty, rate, amt = (nums[0], nums[1] / nums[0] if nums[0] else nums[1], nums[1]) if nums[0] < 50 else (1, nums[0], nums[1])
         else:
             qty, rate, amt = 1, nums[0], nums[0]
+        if qty > 1000 or qty <= 0:  # impossible quantity: keep the money, ask the person
+            qty, rate, check = 1.0, amt, True
         row = {"description": desc, "qty": qty, "unit_price": round(rate, 2), "amount": amt}
         if check:
             row["check"] = True
+        if garbled:
+            row["_garbled"] = True
         rows.append(row)
+    return _borrow_names(rows)
+
+# Characters OCR commonly swaps for one another.
+CONFUSABLE = [set("c(0oe"), set("b8e36"), set("o0q"), set("il1|!"), set("s5$"), set("g69"), set("z2"), set("a4")]
+
+def _ocr_twin(a: str, b: str) -> bool:
+    """True if 'a' could be 'b' misread: same length, and every differing character is a typical OCR swap
+    ('cec'/'080' vs 'CBC'). 'LFT' vs 'KFT' is False, so two real tests at the same price are never merged."""
+    a, b = a.lower().strip(), b.lower().strip()
+    if len(a) != len(b) or a == b or not 2 <= len(b) <= 12:
+        return False
+    return all(x == y or any(x in g and y in g for g in CONFUSABLE) for x, y in zip(a, b))
+
+def _borrow_names(rows: list[dict]) -> list[dict]:
+    """The same item printed twice where one copy is misread (e.g. 'CBC' then '080' or 'cec'): if a row has
+    the same qty, rate and amount as its neighbour and its name is that name misread, borrow the name so the
+    duplicate check can see it. The row is marked check=True so the person confirms it."""
+    for i, r in enumerate(rows):
+        garbled = r.pop("_garbled", False)
+        for j in (i - 1, i + 1):
+            if not (0 <= j < len(rows)) or rows[j].get("_garbled"):
+                continue
+            o = rows[j]
+            if not all(abs(o[k] - r[k]) < 0.01 for k in ("qty", "unit_price", "amount")):
+                continue
+            # Which copy to trust: the earlier one, or a clean ALL-CAPS name (how tests are printed) over a mixed one.
+            trust_o = j < i or (o["description"].isupper() and not r["description"].isupper())
+            if (trust_o and _ocr_twin(r["description"], o["description"])) or (garbled and abs(len(o["description"]) - len(r["description"])) <= 1):
+                r["description"], r["check"] = o["description"], True
+                break
     return rows
