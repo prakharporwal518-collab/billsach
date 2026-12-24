@@ -97,9 +97,10 @@ cd backend && uvicorn app.main:app --reload  # http://localhost:8000
 ```
 For frontend development, run `cd frontend && npm run dev`; it proxies `/api` to port 8000.
 
-**Tests:** `cd backend && pytest -q` (42 tests: cost engine, yatra, ranking, emergency rules, masking, bill flags, OCR, auth, consent, deletion, admin). End-to-end demo flow at 360 px:
+**Tests:** `cd backend && pytest -q` (154 tests: cost engine, yatra, ranking, emergency rules, masking, bill flags, OCR, auth, consent, deletion, admin). End-to-end demo flow at 360 px:
 ```bash
 BASE_URL=http://localhost:8000 node e2e/demo_flow.cjs
+ADMIN_PASSWORD=... node e2e/features.cjs   # every other feature; admin checks are skipped without the password
 ```
 
 ## Deploy on Render

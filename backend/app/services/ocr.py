@@ -3,6 +3,8 @@ import io, os, re
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")  # Tesseract threads thrash on a small shared CPU
 import numpy as np
 
+MAX_PIXELS = 60_000_000  # a small file can unpack to gigabytes; our server has 512 MB
+
 def _prep(img_bgr):
     import cv2
     g = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
@@ -28,7 +30,12 @@ def _ocr_image(img_bgr) -> str:
 def extract_text(data: bytes, content_type: str) -> tuple[str, str]:
     if content_type == "application/pdf" or data[:4] == b"%PDF":
         import pdfplumber
-        with pdfplumber.open(io.BytesIO(data)) as pdf:
+        try:
+            pdf = pdfplumber.open(io.BytesIO(data))
+            pdf.pages  # damaged and password-protected files fail here
+        except Exception:
+            raise ValueError("Could not open this PDF. It may be damaged or password-protected. Please upload a photo instead.")
+        with pdf:
             if len(pdf.pages) > 10:
                 raise ValueError("PDF has more than 10 pages")
             text = "\n".join(p.extract_text() or "" for p in pdf.pages)
@@ -41,6 +48,13 @@ def extract_text(data: bytes, content_type: str) -> tuple[str, str]:
                 out.append(_ocr_image(cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)))
             return "\n".join(out), "pdf-ocr"
     import cv2
+    from PIL import Image
+    try:
+        w, h = Image.open(io.BytesIO(data)).size  # reads the header only
+    except Exception:
+        raise ValueError("Could not read the image. Please upload a JPG, PNG or PDF.")
+    if w * h > MAX_PIXELS:
+        raise ValueError("This photo is too large to read. Please take it at a lower resolution.")
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         raise ValueError("Could not read the image. Please upload a JPG, PNG or PDF.")

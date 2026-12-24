@@ -8,13 +8,28 @@ from ..config import DATA
 NUM = r"[0-9][0-9,]*(?:\.[0-9]+)?"
 # Lines that identify the person or the lab: dropped before anything else, never returned.
 PERSONAL = re.compile(r"(?i)\b(name|patient|age|sex|gender|ref(\.|erred)?\s*by|dr\.|doctor|uhid|mrn|sample\s*(id|no)|lab\s*no|phone|mobile|address|date|time|collected|reported|registered)\b")
-ROW = re.compile(rf"^(?P<name>[A-Za-z][A-Za-z0-9 .,()/+\-]*?[A-Za-z0-9)])\s*[:\-]?\s+(?P<value>{NUM})\s*(?P<flag>\b[HL]\b|\*)?\s*(?P<unit>[^\s\d][^\s]*?)?\s+"
+# Tests whose own name contains a word from the list above.
+TEST_WORDS = re.compile(r"(?i)\b((bleeding|clotting|prothrombin|thrombin|thromboplastin)\s+time|sex\s+hormone)\b")
+L_ = r"A-Za-z\u0900-\u0963\u0970-\u097F"
+ROW = re.compile(rf"^(?P<name>[{L_}][{L_}0-9 .,()/+\-]*?[{L_}0-9)])\s*[:\-]?\s+(?P<value>{NUM})\s*(?P<flag>\b(?:H|L|High|Low)\b|\*)?\s*(?P<unit>[^\s\d][^\s]*?)?\s+"
                  rf"(?P<range>(?:{NUM})\s*[-–to]+\s*(?:{NUM})|(?:<|<=|≤|upto|up\s*to|less\s+than)\s*(?:{NUM})|(?:>|>=|≥|more\s+than)\s*(?:{NUM}))\s*(?P<unit2>\S+)?\s*$", re.I)
 
 @lru_cache(maxsize=1)
 def tests() -> dict:
     d = json.loads((DATA / "report_tests.json").read_text())
     return {"source": d["source"], "items": [{**t, "rx": re.compile(t["match"], re.I)} for t in d["tests"]]}
+
+_SUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+
+def _tidy(line: str) -> str:
+    """Put a lab line into one plain shape. Cell counts are printed as '7.2 10^3/uL' (also '10³', 'x 10*3', '103/uL' after
+    a scan loses the raised 3): the 10 belongs to the unit and must never be read as the result."""
+    line = re.sub(r"\b10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)", lambda m: "10^" + m.group(1).translate(_SUP), line)
+    line = re.sub(r"(?i)(?<=\d)\s*[x×*]?\s*\b10\s*[\^*]\s*(\d{1,2})\s*(?=/|\s)\s*", r" x10^\1", line)
+    line = re.sub(r"(?i)(?<=\d)\s+[x×]?\s*10\s?(3|6|9|12)\s?(?=/\s?[a-zµμ])", r" x10^\1", line)
+    line = re.sub(r"(x10\^\d+)(?=[\d<>≤≥])", r"\1 ", line)
+    line = re.sub(rf"[(\[]\s*((?:[<>≤≥]=?\s*)?{NUM}(?:\s*(?:-|–|to)\s*{NUM})?)\s*[)\]]\s*$", r"\1", line)  # (12.0 - 15.0)
+    return re.sub(r"(?i)\b(desirable|normal|optimal|ref(erence)?|range)\s*(range)?\s*:?\s*(?=[<>≤≥\d])", "", line)
 
 def _f(s: str) -> float:
     return float(s.replace(",", ""))
@@ -37,10 +52,10 @@ def parse_report(text: str) -> list[dict]:
     rows = []
     for raw in text.splitlines():
         line = re.sub(r"\s+", " ", raw.replace("|", " ")).strip()
-        if len(line) < 5 or PERSONAL.search(line):
+        if len(line) < 5 or PERSONAL.search(TEST_WORDS.sub(" ", line)):
             continue
-        m = ROW.match(line)
-        if not m:
+        m = ROW.match(_tidy(line))
+        if not m or re.search(r"\s\d+\.\d+$", m.group("name")):  # a second number before the value: we cannot tell which is the result
             continue
         lo, hi = parse_range(m.group("range"))
         if lo is None and hi is None:

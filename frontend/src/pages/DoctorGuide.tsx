@@ -13,7 +13,8 @@ export default function DoctorGuide() {
   const hi = lang === 'hi'
   const { meta } = useMeta()
   const [sp, setSp] = useSearchParams()
-  const spec = sp.get('specialty') || 'general_medicine', city = sp.get('city') || 'bhopal'
+  const want = sp.get('specialty') || '', wantCity = sp.get('city') || ''
+  const spec = SPECIALTIES[want] ? want : 'general_medicine', city = ['bhopal', 'indore', 'sehore', 'vidisha', 'raisen'].includes(wantCity) ? wantCity : 'bhopal'
   const set = (k: string, v: string) => { sp.set(k, v); setSp(sp, { replace: true }) }
   const { data: g, error, loading, retry } = useAsync<any>(() => api(`/api/doctor-guide/${spec}?city=${city}`), [spec, city])
   const bring = hi ? ['पुरानी जाँच रिपोर्ट, एक्स-रे, MRI और पर्चे', 'अभी ली जा रही सभी दवाओं की सूची (या खाली पत्ते)', 'पहचान पत्र, और आयुष्मान/बीमा कार्ड अगर है', 'समस्या कब शुरू हुई और कैसे बढ़ी, लिखकर']

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { api } from '../lib/api'
 import { useI18n, type Key } from '../lib/i18n'
 import { inr } from '../lib/format'
@@ -117,9 +117,26 @@ export function Select({ label, value, onChange, options }: { label: string; val
   return <label className="block"><span className="label">{label}</span>
     <select className="field" value={value} onChange={e => onChange(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
 }
+/** A number box you can clear and retype in. The parent always gets a number inside min and max. */
+export function NumInput({ value, onChange, min = 0, max = 1e8, whole = false, ...rest }: { value: number; onChange: (n: number) => void; min?: number; max?: number; whole?: boolean }
+  & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'min' | 'max'>) {
+  const [s, setS] = useState(String(value))
+  const sent = useRef(value)
+  useEffect(() => { if (value !== sent.current) { sent.current = value; setS(String(value)) } }, [value])
+  const type = (raw: string) => {
+    const n = Number(raw) || 0, v = Math.max(min, Math.min(max, whole ? Math.trunc(n) : n))
+    setS(raw === '' || n === v ? raw : String(v)); sent.current = v; onChange(v)
+  }
+  return <input {...rest} type="number" inputMode={whole ? 'numeric' : 'decimal'} step={whole ? 1 : 'any'} min={min} max={max} value={s} onChange={e => type(e.target.value)} onBlur={() => setS(String(sent.current))} />
+}
 export function useAsync<T>(fn: () => Promise<T>, deps: any[]) {
   const [state, setState] = useState<{ data?: T; error?: any; loading: boolean }>({ loading: true })
-  const run = () => { setState(s => ({ ...s, loading: true, error: undefined })); fn().then(data => setState({ data, loading: false })).catch(error => setState({ error, loading: false })) }
+  const last = useRef(0)  // filters can change faster than the server answers: only the newest request may set the page
+  const run = () => {
+    const me = ++last.current
+    setState(s => ({ ...s, loading: true, error: undefined }))
+    fn().then(data => { if (me === last.current) setState({ data, loading: false }) }).catch(error => { if (me === last.current) setState({ error, loading: false }) })
+  }
   useEffect(run, deps)
   return { ...state, retry: run }
 }

@@ -1,20 +1,18 @@
 import json
 from typing import Literal
-from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from ..config import DATA, settings
+from ..config import DATA
 from ..db import get_db
 from ..security import rate_limit
+from ..uploads import read_upload
 from ..services import llm, repo
-from ..services.ocr import extract_text
 from ..services.prices import search
 from ..services.cost_engine import benchmark_source
 from ..services.report import parse_report, summarise
 
 router = APIRouter(prefix="/api", tags=["reports"], dependencies=[Depends(rate_limit)])
-ALLOWED = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
 Category = Literal["government", "private_non_nabh", "private_nabh", "private_unstated"]
 
 def _tier(city: str) -> str:
@@ -34,17 +32,7 @@ def report_samples():
 
 @router.post("/report/read")
 async def report_read(file: UploadFile = File(...)):
-    if file.content_type not in ALLOWED:
-        raise HTTPException(415, "Please upload a JPG, PNG, WEBP or PDF")
-    data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
-    if len(data) > settings.max_upload_mb * 1024 * 1024:
-        raise HTTPException(413, f"File too large (max {settings.max_upload_mb} MB)")
-    try:
-        text, method = await run_in_threadpool(extract_text, data, file.content_type)
-    except ValueError as e:
-        raise HTTPException(422, str(e))
-    finally:
-        del data  # never stored
+    text, method = await read_upload(file)
     return {"method": method, "rows": parse_report(text),
             "note": "Report processed in memory and discarded. Lines with names, age, doctor, IDs or dates are dropped. Please check each value."}
 

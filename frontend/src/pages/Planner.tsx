@@ -28,12 +28,13 @@ export default function Planner() {
   const hi = lang === 'hi'
   const { user, ready } = useAuth()
   const [sp, setSp] = useSearchParams()
-  const [plans, setPlans] = useState<any[] | null>(null), [open, setOpen] = useState<number | null>(null), [err, setErr] = useState<any>(null)
+  const [plans, setPlans] = useState<any[] | null>(null), [open, setOpen] = useState<number | null>(null), [err, setErr] = useState<any>(null), [saving, setSaving] = useState(false)
   const draft = loadDraft()
   const load = () => api('/api/plans').then(ps => { setPlans(ps); if (ps.length && open === null) setOpen(ps[0].id) }).catch(setErr)
   useEffect(() => { if (user) load() }, [user])
   const createFromDraft = async () => {
-    try { const p = await api('/api/plans', { body: { ...draft, lang } }); saveDraft(null); sp.delete('new'); setSp(sp); setOpen(p.id); load(); toast.success(hi ? 'योजना सहेजी गई' : 'Plan saved', { description: p.title }) } catch (e) { setErr(e) }
+    setSaving(true); setErr(null)
+    try { const p = await api('/api/plans', { body: { ...draft, lang } }); saveDraft(null); sp.delete('new'); setSp(sp); setOpen(p.id); load(); toast.success(hi ? 'योजना सहेजी गई' : 'Plan saved', { description: p.title }) } catch (e) { setErr(e) } finally { setSaving(false) }
   }
   if (!ready) return <Skeleton />
   const head = <PageHero icon="cal" title={<>{hi ? 'मेरी योजनाएँ' : 'My plans'}</>} sub={<>{hi ? 'बजट, खर्च, चेकलिस्ट और अपॉइंटमेंट एक जगह।' : 'Budget, expenses, checklist and appointments in one place.'}</>} />
@@ -53,12 +54,13 @@ export default function Planner() {
       <p className="font-bold text-teal-900 flex gap-2 items-center"><Icon name="cal" />{hi ? 'आने वाले रिमाइंडर' : 'Upcoming reminders'}</p>
       <ul className="space-y-2">{soon.map((r: any) => <li key={r.id} className="flex items-center gap-3"><DateTile at={r.at} />
         <span><span className="block font-semibold">{r.title}</span><span className="text-sm text-black/60">{r.plan}</span></span></li>)}</ul></section>}
-    {draft && sp.get('new') && (!user.has_profile ? <Consent /> :
+    {draft && (!user.has_profile ? <Consent /> :
       <div className="card p-0 overflow-hidden"><div className="h-1.5 bg-saffron" /><div className="p-4 space-y-2">
         <p className="text-sm text-black/60">{hi ? 'नई योजना सहेजें' : 'Save new plan'}</p><p className="font-bold text-lg">{draft.title}</p>
         <p className="muted">{draft.hospital_label}</p>
         <p className="flex flex-wrap items-center gap-2">{hi ? 'सुझाया बजट (ऊपरी अनुमान)' : 'Suggested budget (high estimate)'}: <b className="num">{inr(draft.budget)}</b> <Indicative /></p>
-        <button className="btn-accent w-full" onClick={createFromDraft}>{hi ? 'योजना सहेजें' : 'Save plan'}</button></div></div>)}
+        <button className="btn-accent w-full" disabled={saving} onClick={createFromDraft}>{hi ? 'योजना सहेजें' : 'Save plan'}</button>
+        <button className="btn-ghost w-full" onClick={() => { saveDraft(null); sp.delete('new'); setSp(sp, { replace: true }) }}>{hi ? 'अभी नहीं' : 'Not now'}</button></div></div>)}
     {!plans && <Skeleton />}
     {plans && plans.length === 0 && !draft && <div className="card text-center py-8 space-y-3"><p className="text-black/70">{hi ? 'अभी कोई योजना नहीं। "मेरे इलाज की योजना" से खर्च देखकर योजना सहेजें।' : 'No plans yet. Check costs in "Plan my treatment", then save one here.'}</p>
       <Link to="/plan" className="btn-primary">{hi ? 'योजना शुरू करें' : 'Start planning'}</Link></div>}
@@ -71,9 +73,10 @@ function PlanCard({ plan, open, onToggle, onChange }: any) {
   const hi = lang === 'hi'
   const [err, setErr] = useState<any>(null)
   const [ex, setEx] = useState({ label: '', planned: '', paid: '' }), [task, setTask] = useState(''), [rem, setRem] = useState({ title: '', at: '' })
-  const call = (path: string, method: string, body?: any) => api(`/api/plans/${plan.id}${path}`, { method, body }).then(onChange).catch(setErr)
+  const call = (path: string, method: string, body?: any) => api(`/api/plans/${plan.id}${path}`, { method, body }).then(np => { setErr(null); onChange(np); return true }).catch(e => { setErr(e); return false })
   const ics = async () => {
     const r = await fetch(`/api/plans/${plan.id}/ics`, { headers: { Authorization: `Bearer ${getToken()}` } })
+    if (!r.ok) return setErr(new Error(hi ? 'कैलेंडर फ़ाइल नहीं बन सकी। फिर कोशिश करें।' : 'Could not make the calendar file. Please try again.'))
     const url = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = url; a.download = `billsach-plan-${plan.id}.ics`; a.click(); URL.revokeObjectURL(url)
   }
   const over = plan.paid_total > plan.budget && plan.budget > 0
@@ -104,14 +107,14 @@ function PlanCard({ plan, open, onToggle, onChange }: any) {
     {err && <div className="px-4 pb-3"><ErrorBox error={err} /></div>}
     {open && <div className="border-t border-rule divide-y divide-rule">
       <div className="px-4 py-4"><label className="block"><span className="label">{hi ? 'बजट बदलें' : 'Edit budget'}</span>
-        <input className="field num" type="number" inputMode="numeric" defaultValue={plan.budget} onBlur={e => call('', 'PATCH', { budget: Number(e.target.value) || 0 })} /></label></div>
+        <input className="field num" type="number" inputMode="numeric" min={0} max={1e9} defaultValue={plan.budget} onBlur={e => { const v = Math.max(0, Number(e.target.value) || 0); if (v !== plan.budget) call('', 'PATCH', { budget: v }) }} /></label></div>
       <section><H>{hi ? 'खर्च: योजना बनाम भुगतान' : 'Expenses: planned vs paid'}</H>
         <div className="grid grid-cols-[1fr_5.5rem_6rem_2.75rem] items-center text-xs text-black/55 px-4 pb-1"><span>{hi ? 'मद' : 'Item'}</span><span className="text-right">{hi ? 'योजना' : 'Planned'}</span><span className="text-right pr-1">{hi ? 'चुकाया' : 'Paid'}</span><span /></div>
         <ul className="divide-y divide-rule border-y border-rule">{plan.expenses.map((e: any) => <li key={e.id} className="grid grid-cols-[1fr_5.5rem_6rem_2.75rem] items-center gap-1 pl-4 min-h-12 text-sm">
           <span className="min-w-0">{e.label}</span><span className="num text-right text-black/70">{inr(e.planned)}</span>
-          <input aria-label={`${hi ? 'चुकाया' : 'Paid for'} ${e.label}`} className="num w-full text-right border border-rule rounded-lg min-h-10 px-2 bg-white" type="number" inputMode="numeric" defaultValue={e.paid} onBlur={ev => Number(ev.target.value) !== e.paid && call(`/expenses/${e.id}`, 'PATCH', { paid: Number(ev.target.value) || 0 })} />
+          <input aria-label={`${hi ? 'चुकाया' : 'Paid for'} ${e.label}`} className="num w-full text-right border border-rule rounded-lg min-h-10 px-2 bg-white" type="number" inputMode="numeric" min={0} max={1e9} defaultValue={e.paid} onBlur={ev => { const v = Math.max(0, Number(ev.target.value) || 0); if (v !== e.paid) call(`/expenses/${e.id}`, 'PATCH', { paid: v }) }} />
           {del(`/expenses/${e.id}`, e.label)}</li>)}</ul>
-        <form className="grid grid-cols-[1fr_1fr_3rem] gap-2 p-4" onSubmit={e => { e.preventDefault(); if (ex.label) { call('/expenses', 'POST', { label: ex.label, planned: Number(ex.planned) || 0, paid: Number(ex.paid) || 0 }); setEx({ label: '', planned: '', paid: '' }) } }}>
+        <form className="grid grid-cols-[1fr_1fr_3rem] gap-2 p-4" onSubmit={e => { e.preventDefault(); if (ex.label.trim()) call('/expenses', 'POST', { label: ex.label.trim(), planned: Math.max(0, Number(ex.planned) || 0), paid: Math.max(0, Number(ex.paid) || 0) }).then(ok => { if (ok) setEx({ label: '', planned: '', paid: '' }) }) }}>
           <input className="field col-span-3" placeholder={hi ? 'नया खर्च, जैसे दवाइयाँ' : 'New expense, e.g. medicines'} aria-label={hi ? 'नया खर्च' : 'New expense'} value={ex.label} onChange={e => setEx({ ...ex, label: e.target.value })} />
           <input className="field num" type="number" inputMode="numeric" placeholder={hi ? 'योजना ₹' : 'Planned ₹'} value={ex.planned} onChange={e => setEx({ ...ex, planned: e.target.value })} />
           <input className="field num" type="number" inputMode="numeric" placeholder={hi ? 'चुकाया ₹' : 'Paid ₹'} value={ex.paid} onChange={e => setEx({ ...ex, paid: e.target.value })} />
@@ -120,13 +123,14 @@ function PlanCard({ plan, open, onToggle, onChange }: any) {
         <ul className="divide-y divide-rule border-y border-rule">{plan.tasks.map((x: any) => <li key={x.id} className="flex items-center gap-3 pl-4 min-h-12">
           <Checkbox checked={x.done} onCheckedChange={() => call(`/tasks/${x.id}`, 'PATCH', { done: !x.done })} aria-label={x.text} />
           <span className={`flex-1 py-2 ${x.done ? 'line-through text-black/45' : ''}`}>{x.text}</span>{del(`/tasks/${x.id}`, x.text)}</li>)}</ul>
-        <form className="flex gap-2 p-4" onSubmit={e => { e.preventDefault(); if (task) { call('/tasks', 'POST', { text: task }); setTask('') } }}>
+        <form className="flex gap-2 p-4" onSubmit={e => { e.preventDefault(); if (task.trim()) call('/tasks', 'POST', { text: task.trim() }).then(ok => { if (ok) setTask('') }) }}>
           <input className="field" placeholder={hi ? 'नया काम' : 'New item'} aria-label={hi ? 'नया काम' : 'New item'} value={task} onChange={e => setTask(e.target.value)} /><button className="btn-ghost px-4" aria-label={hi ? 'काम जोड़ें' : 'Add item'}>+</button></form></section>
       <section><H>{hi ? 'अपॉइंटमेंट और रिमाइंडर' : 'Appointments and reminders'}</H>
         {plan.reminders.length === 0 && <p className="muted px-4 pb-2">{hi ? 'कोई अपॉइंटमेंट नहीं' : 'No appointments yet'}</p>}
         <ul className="divide-y divide-rule border-y border-rule empty:hidden">{plan.reminders.map((r: any) => <li key={r.id} className="flex items-center gap-3 pl-4 py-2">
           <DateTile at={r.at} /><span className="flex-1"><span className="block font-semibold">{r.title}</span><span className="text-sm text-black/60 num">{when(r.at)}</span></span>{del(`/reminders/${r.id}`, r.title)}</li>)}</ul>
-        <form className="grid gap-2 p-4" onSubmit={e => { e.preventDefault(); if (rem.title && rem.at) { call('/reminders', 'POST', { title: rem.title, at: rem.at }); setRem({ title: '', at: '' }) } }}>
+        <form className="grid gap-2 p-4" onSubmit={e => { e.preventDefault(); if (rem.title.trim() && rem.at) call('/reminders', 'POST', { title: rem.title.trim(), at: rem.at }).then(ok => { if (ok) setRem({ title: '', at: '' }) })
+          else setErr(new Error(hi ? 'अपॉइंटमेंट का नाम और तारीख-समय दोनों भरें।' : 'Fill in both the appointment name and the date and time.')) }}>
           <input className="field" placeholder={hi ? 'जैसे: डॉक्टर से मिलना, भर्ती' : 'e.g. Doctor visit, admission'} aria-label={hi ? 'अपॉइंटमेंट' : 'Appointment'} value={rem.title} onChange={e => setRem({ ...rem, title: e.target.value })} />
           <div className="flex gap-2"><input className="field flex-1 min-w-0" type="datetime-local" value={rem.at} onChange={e => setRem({ ...rem, at: e.target.value })} aria-label={hi ? 'तारीख और समय' : 'Date and time'} /><button className="btn-ghost px-4" aria-label={hi ? 'अपॉइंटमेंट जोड़ें' : 'Add appointment'}>+</button></div></form>
         {plan.reminders.length > 0 && <div className="px-4 pb-4"><button className="btn-primary w-full" onClick={ics}><Icon name="cal" />{hi ? 'कैलेंडर में जोड़ें (.ics)' : 'Add to calendar (.ics)'}</button></div>}
@@ -134,7 +138,7 @@ function PlanCard({ plan, open, onToggle, onChange }: any) {
       <div className="p-4"><ConfirmButton className="btn-ghost w-full text-alarm border-alarm/40" cancelLabel={hi ? 'रहने दें' : 'Keep it'}
         title={hi ? 'यह योजना मिटाएँ?' : 'Delete this plan?'} body={hi ? `"${plan.title}" का बजट, खर्च, चेकलिस्ट और रिमाइंडर मिट जाएँगे।` : `The budget, expenses, checklist and reminders of "${plan.title}" will be deleted.`}
         confirmLabel={hi ? 'हाँ, योजना मिटाएँ' : 'Yes, delete plan'}
-        onConfirm={() => api(`/api/plans/${plan.id}`, { method: 'DELETE' }).then(() => { toast.success(hi ? 'योजना मिटा दी गई' : 'Plan deleted'); onChange(null) })}><Icon name="trash" className="w-4 h-4" />{hi ? 'योजना मिटाएँ' : 'Delete plan'}</ConfirmButton></div>
+        onConfirm={() => api(`/api/plans/${plan.id}`, { method: 'DELETE' }).then(() => { toast.success(hi ? 'योजना मिटा दी गई' : 'Plan deleted'); onChange(null) }).catch(setErr)}><Icon name="trash" className="w-4 h-4" />{hi ? 'योजना मिटाएँ' : 'Delete plan'}</ConfirmButton></div>
     </div>}
   </article>
 }

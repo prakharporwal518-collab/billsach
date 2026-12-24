@@ -109,6 +109,17 @@ def color(ratio: float | None, green_max: float, yellow_max: float) -> str:
         return "grey"
     return "green" if ratio <= green_max else ("yellow" if ratio <= yellow_max else "red")
 
+_FASTING = re.compile(r"(?i)\b(fasting|fbs)\b")
+_AFTER_MEAL = re.compile(r"(?i)\b(pp|ppbs|post\s*(prandial|meal)|after (food|meal)|random|rbs)\b")
+
+def _told_apart(a: str, b: str) -> bool:
+    """Same service and price, but the bill itself says they are different: 'day 1' and 'day 2', visits on two dates,
+    or sugar tested before and after food. These are not duplicates."""
+    na, nb = (re.findall(r"(?<![A-Za-z0-9])\d[\d/.\-]*", x) for x in (a, b))
+    if na and nb and na != nb:
+        return True
+    return bool((_FASTING.search(a) and _AFTER_MEAL.search(b)) or (_FASTING.search(b) and _AFTER_MEAL.search(a)))
+
 def check_bill(rows: list[dict], tier: str, category: str, ward: str, rates: list[dict], A: dict, stated_total: float | None) -> dict:
     th, min_score = A["bill_thresholds"], A["match_min_score"]["value"]
     base = "nabh" if category == "private_nabh" else "non_nabh"
@@ -122,10 +133,10 @@ def check_bill(rows: list[dict], tier: str, category: str, ward: str, rates: lis
             flags.append("vague")
         if abs(qty * unit - amount) > max(1.0, 0.005 * amount):
             flags.append("arithmetic")
-        for j, (d2, a2) in enumerate(seen):
-            if fuzz.token_set_ratio(normalize(desc), d2) >= 92 and abs(a2 - amount) < 1:
+        for d2, a2, raw2 in seen:
+            if abs(a2 - amount) < 1 and fuzz.token_set_ratio(normalize(desc), d2) >= 92 and not _told_apart(desc, raw2):
                 flags.append("duplicate"); break
-        seen.append((normalize(desc), amount))
+        seen.append((normalize(desc), amount, desc))
         # CGHS has no standalone rate for room, nursing, OT, surgeon, anaesthesia, diet, medicines (they sit inside package rates;
         # ICU is the exception). Fuzzy-matching them would find unrelated rows, so we do not try.
         package_component = is_package_component(desc)

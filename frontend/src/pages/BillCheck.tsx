@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { inr } from '../lib/format'
-import { BenchmarkBar, CountUp, ErrorBox, Icon, Loading, Select, SourceLine, useMeta , PageHero } from '../components/ui'
+import { BenchmarkBar, CountUp, ErrorBox, Icon, Loading, NumInput, Select, SourceLine, useMeta , PageHero } from '../components/ui'
 import { More } from '@/components/ui/more'
 import { SpeakButton, ShareButtons, SITE } from '../components/share'
 import { WhyMatch } from '../components/why-match'
@@ -30,21 +30,25 @@ export default function BillCheck() {
   useEffect(() => { api('/api/bill/samples').then(setSamples).catch(() => {}) }, [])
   const loadSample = (b: any) => { setSample(b); setRows(b.rows); setCtx({ city: b.city, category: b.category, ward: b.ward }); setStated(String(b.stated_total)); setRes(null); setRaw('') }
   const upload = async (f: File) => {
-    setErr(null); setRes(null); setSample(null)
+    setErr(null); setRes(null); setSample(null); setRows([]); setRaw(''); setStated('')  // nothing from the last bill may mix with this one
     if (f.size > 5 * 1024 * 1024) return setErr(new Error(hi ? 'फ़ाइल 5 MB से बड़ी है' : 'File is larger than 5 MB'))
     const fd = new FormData(); fd.append('file', f)
     setBusy(hi ? 'बिल पढ़ रहे हैं (OCR)… पहली बार में एक मिनट तक लग सकता है।' : 'Reading your bill (OCR)… The first time can take up to a minute.')
     try { const r = await api('/api/bill/extract', { form: fd }); setRows(r.rows.length ? r.rows : [{ description: '', qty: 1, unit_price: 0, amount: 0 }]); setRaw(r.raw_text) }
     catch (e) { setErr(e) } finally { setBusy('') }
   }
-  const check = async () => {
+  const check = async (scroll = true) => {
     setErr(null); setBusy(hi ? 'सरकारी दरों से मिला रहे हैं…' : 'Matching with government rates…')
     try {
-      const r = await api('/api/bill/check', { body: { rows: rows.filter(r => r.description.trim()), ...ctx, stated_total: stated ? Number(stated) : null, lang } })
-      setRes(r); setTimeout(() => resRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
+      const r = await api('/api/bill/check', { body: { rows: rows.filter(r => r.description.trim()), ...ctx, stated_total: Number(stated) > 0 ? Number(stated) : null, lang } })
+      setRes(r); if (scroll) setTimeout(() => resRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
     } catch (e) { setErr(e) } finally { setBusy('') }
   }
-  const upd = (i: number, k: keyof Row, v: string) => setRows(rs => rs.map((r, j) => j !== i ? r : { ...r, check: false, [k]: k === 'description' ? v : Number(v) || 0 }))
+  // An old result must not sit next to changed numbers; and the questions are written by the server in one language.
+  useEffect(() => { setRes(null) }, [rows, ctx, stated])
+  const shownLang = useRef(lang)
+  useEffect(() => { if (shownLang.current !== lang) { shownLang.current = lang; if (res) check(false) } }, [lang])
+  const upd = (i: number, k: keyof Row, v: string | number) => setRows(rs => rs.map((r, j) => j !== i ? r : { ...r, check: false, [k]: k === 'description' ? v : Number(v) || 0 }))
   const qText = res?.questions?.join('\n') || ''
   // Shareable report: only line items and rates (no patient or hospital names), wording rules kept, link back.
   const cityName = (meta?.cities || []).find((c: any) => c.id === ctx.city)
@@ -83,7 +87,7 @@ export default function BillCheck() {
     <div className="space-y-5 min-w-0">
     <section className="card space-y-3">
       <label className="btn-primary w-full cursor-pointer"><Icon name="upload" />{hi ? 'बिल की फ़ोटो / PDF डालें' : 'Upload bill photo / PDF'}
-        <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={e => e.target.files?.[0] && upload(e.target.files[0])} /></label>
+        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f) }} /></label>
       <p className="font-semibold text-sm">{hi ? 'या एक नमूना बिल आज़माएँ' : 'Or try a sample bill'}</p>
       <div className="grid gap-2">{samples.map(b => <button key={b.id} className={`btn-ghost justify-start ${sample?.id === b.id ? 'ring-2 ring-teal-700' : ''}`} onClick={() => loadSample(b)}><Icon name="bill" />{p(b, 'title')}</button>)}</div>
       <a className="text-sm text-teal-700 underline" href="/samples/sample_bill_knee.png" download>{hi ? 'OCR जाँचने के लिए नमूना बिल की फ़ोटो डाउनलोड करें' : 'Download a sample bill photo to test OCR'}</a>
@@ -104,14 +108,14 @@ export default function BillCheck() {
           {r.check && <p className="text-sm font-semibold text-high">{hi ? 'यह पंक्ति ठीक से नहीं पढ़ी गई होगी। नाम और मात्रा बिल से मिलाकर देखें।' : 'This line may not have been read correctly. Check the name and quantity against your bill.'}</p>}
           <input aria-label={`${hi ? 'विवरण' : 'Description'} ${i + 1}`} className="field font-semibold" value={r.description} onChange={e => upd(i, 'description', e.target.value)} placeholder={hi ? 'विवरण' : 'Description'} />
           <div className="grid grid-cols-[4rem_1fr_1fr_3rem] gap-2">
-            {(['qty', 'unit_price', 'amount'] as const).map(k => <input key={k} aria-label={`${COLS[k]} ${i + 1}`} className="field num px-2" type="number" inputMode="decimal" min={0} value={r[k]} onChange={e => upd(i, k, e.target.value)} />)}
+            {(['qty', 'unit_price', 'amount'] as const).map(k => <NumInput key={k} aria-label={`${COLS[k]} ${i + 1}`} className="field num px-2" max={k === 'qty' ? 10000 : 1e8} value={r[k]} onChange={n => upd(i, k, n)} />)}
             <button className="btn-ghost px-0" aria-label={`${hi ? 'पंक्ति हटाएँ' : 'Delete row'} ${i + 1}`} onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}><Icon name="trash" className="w-5 h-5" /></button>
           </div></li>)}</ul></div>
       <div className="flex gap-2">
         <button className="btn-ghost flex-1" onClick={() => setRows([...rows, { description: '', qty: 1, unit_price: 0, amount: 0 }])}>+ {hi ? 'पंक्ति जोड़ें' : 'Add row'}</button>
-        <label className="flex-1"><span className="sr-only">Stated total</span><input className="field" type="number" inputMode="decimal" placeholder={hi ? 'बिल का कुल ₹' : 'Bill total ₹'} value={stated} onChange={e => setStated(e.target.value)} /></label>
+        <label className="flex-1"><span className="sr-only">{hi ? 'बिल का कुल ₹' : 'Bill total ₹'}</span><input className="field" type="number" inputMode="decimal" min={0} step="any" placeholder={hi ? 'बिल का कुल ₹' : 'Bill total ₹'} value={stated} onChange={e => setStated(e.target.value)} /></label>
       </div>
-      <button className="btn-accent w-full text-lg" disabled={!!busy || !rows.some(r => r.description.trim())} onClick={check}>{hi ? 'सरकारी दर से जाँचें' : 'Check against government rates'}</button>
+      <button className="btn-accent w-full text-lg" disabled={!!busy || !rows.some(r => r.description.trim())} onClick={() => check()}>{hi ? 'सरकारी दर से जाँचें' : 'Check against government rates'}</button>
     </section>}
     </div>
     <div className="space-y-5 min-w-0">

@@ -13,3 +13,9 @@ def client():
     from app.main import app
     with TestClient(app) as c:
         yield c
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    """Each test starts with an empty request counter, so the number of tests cannot trip the login limit."""
+    from app.security import _hits
+    _hits.clear()

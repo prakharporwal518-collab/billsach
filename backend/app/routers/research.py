@@ -7,7 +7,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import ResearchSample
-from ..security import rate_limit
+from ..security import check_rate
 from ..services import emergency, classifier
 from ..services.masking import mask
 from .assistant import SPEC
@@ -16,7 +16,7 @@ CONSENT_VERSION = "research-v1"
 router = APIRouter(prefix="/api/research", tags=["research"])
 
 def slow_limit(request: Request):
-    rate_limit(request, 10)  # 10 a minute per IP: enough for a person, too few for a spam script
+    check_rate(request, 10)  # 10 a minute per IP: enough for a person, too few for a spam script
 
 class SampleIn(BaseModel):
     text: str = Field(min_length=8, max_length=300)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
@@ -18,11 +18,14 @@ export default function Prices() {
   const [sp, setSp] = useSearchParams()
   const [q, setQ] = useState(sp.get('q') || ''), [city, setCity] = useState(sp.get('city') || 'bhopal'), [cat, setCat] = useState('private_non_nabh')
   const [res, setRes] = useState<any>(null), [err, setErr] = useState<any>(null), [busy, setBusy] = useState(false)
+  const last = useRef(0)
   const run = async (query = q) => {
     if (!query.trim()) return
+    const me = ++last.current
     setQ(query); setBusy(true); setErr(null)
     sp.set('q', query); setSp(sp, { replace: true })
-    try { setRes(await api(`/api/prices?${new URLSearchParams({ q: query, city, category: cat })}`)) } catch (e) { setErr(e) } finally { setBusy(false) }
+    try { const r = await api(`/api/prices?${new URLSearchParams({ q: query, city, category: cat })}`); if (me === last.current) setRes(r) }
+    catch (e) { if (me === last.current) setErr(e) } finally { if (me === last.current) setBusy(false) }
   }
   useEffect(() => { if (q) run(q) }, [city, cat]) // eslint-disable-line react-hooks/exhaustive-deps
   const cityName = p((meta?.cities || []).find((c: any) => c.id === city) || {}, 'name')
@@ -33,7 +36,7 @@ export default function Prices() {
     <section className="card space-y-3">
       <form onSubmit={e => { e.preventDefault(); run() }} className="flex gap-2">
         <label className="flex-1"><span className="sr-only">{hi ? 'जाँच या सेवा का नाम' : 'Name of the test or service'}</span>
-          <input className="field text-lg" value={q} onChange={e => setQ(e.target.value)} placeholder={hi ? 'जैसे: एमआरआई घुटने, CBC' : 'e.g. MRI knee, CBC'} /></label>
+          <input className="field text-lg" value={q} maxLength={120} onChange={e => setQ(e.target.value)} placeholder={hi ? 'जैसे: एमआरआई घुटने, CBC' : 'e.g. MRI knee, CBC'} /></label>
         <button className="btn-primary px-4" disabled={busy || !q.trim()} aria-label={hi ? 'खोजें' : 'Search'}><Icon name="search" /><span className="hidden min-[400px]:inline">{hi ? 'खोजें' : 'Search'}</span></button>
       </form>
       <ul className="flex flex-wrap gap-2" aria-label={hi ? 'आम खोजें' : 'Common searches'}>{QUICK.map(([en, h]) =>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
@@ -7,7 +7,7 @@ import { ErrorBox, Icon, Indicative, Legend, Select, Skeleton, SourceLine, Stack
 import { SpeakButton, ShareButtons, SITE } from '../components/share'
 import HospitalMap from '../components/HospitalMap'
 import InputsPanel from '../components/InputsPanel'
-import { loadInputs, saveInputs, type Inputs } from '../lib/state'
+import { loadInputs, loadWeights, saveInputs, saveWeights, type Inputs } from '../lib/state'
 import { More } from '@/components/ui/more'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Slider } from '@/components/ui/slider'
@@ -32,7 +32,7 @@ export default function Plan() {
   const ward = sp.get('ward') || 'general'
   const set = (k: string, v: string) => { sp.set(k, v); setSp(sp, { replace: true }) }
   const [inputs, setInputs] = useState<Inputs>(() => loadInputs())
-  const [weights, setWeights] = useState({ cost: 0.4, distance: 0.3, specialty: 0.2, emergency: 0.1 })
+  const [weights, setWeights] = useState(() => loadWeights())
   const [rank, setRank] = useState<any>(null)
   const [yatra, setYatra] = useState<any>(null)
   const [yCat, setYCat] = useState('private_non_nabh')
@@ -42,16 +42,18 @@ export default function Plan() {
   const [view, setView] = useState<'list' | 'map'>('list')
   const [budgetIn, setBudgetIn] = useState(sp.get('budget') || ''), [budget, setBudget] = useState(Number(sp.get('budget')) || 0)
   useEffect(() => { const h = setTimeout(() => setBudget(Number(budgetIn) || 0), 400); return () => clearTimeout(h) }, [budgetIn])
-  useEffect(() => { saveInputs(inputs) }, [inputs])
+  useEffect(() => { saveInputs(inputs); saveWeights(weights) }, [inputs, weights])  // Compare uses the same choices
   const ready = treatment && home
+  const last = useRef(0)  // sliders send many requests: only the newest answer may set the page
   const load = () => {
-    if (!ready) return
+    if (!ready || !meta) return
+    const me = ++last.current
     setLoading(true); setErr(null)
     Promise.all([
       api('/api/hospitals/rank', { body: { treatment_id: treatment, home_city: home, ward, weights, inputs, limit: 8, ...(budget > 0 && { max_budget: budget }) } }),
       api('/api/yatra', { body: { treatment_id: treatment, home_city: home, ward, inputs, options: (meta?.cities || []).map((c: any) => ({ city: c.id, category: yCat })) } }),
-    ]).then(([r, y]) => { setRank(r); setYatra(y); setSel(s => s.length ? s.filter(id => r.results.some((x: any) => x.hospital.id === id)) : pickDiverse(r.results)) })
-      .catch(setErr).finally(() => setLoading(false))
+    ]).then(([r, y]) => { if (me !== last.current) return; setRank(r); setYatra(y); setSel(s => s.length ? s.filter(id => r.results.some((x: any) => x.hospital.id === id)) : pickDiverse(r.results)) })
+      .catch(e => { if (me === last.current) setErr(e) }).finally(() => { if (me === last.current) setLoading(false) })
   }
   useEffect(() => { const h = setTimeout(load, 250); return () => clearTimeout(h) }, [treatment, home, ward, JSON.stringify(inputs), JSON.stringify(weights), yCat, meta, budget])
   const maxY = useMemo(() => Math.max(1, ...(yatra?.results || []).map((r: any) => r.trip.total.typical || 0)), [yatra])
@@ -74,7 +76,7 @@ export default function Plan() {
   return <div className="space-y-6">
     <PageHero icon="route" title={<>{t('planTreatment')}</>} sub={<>{t('planTreatmentSub')}</>} />
     <div className="grid gap-6 lg:grid-cols-[23rem_1fr] lg:gap-8 lg:items-start">
-    <aside className="space-y-4 lg:sticky lg:top-24">
+    <aside className="space-y-4 min-w-0 lg:sticky lg:top-24">
     <div className="card grid gap-3">
       <Select label={t('treatment')} value={treatment} onChange={v => set('treatment', v)}
         options={[['', hi ? 'इलाज चुनें' : 'Choose treatment'], ...meta.treatments.map((x: any): [string, string] => [x.id, p(x, 'name')])]} />

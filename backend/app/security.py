@@ -43,9 +43,13 @@ def require_admin(user=Depends(current_user)):
 
 _hits: dict[str, deque] = defaultdict(deque)
 
-def rate_limit(request: Request, limit: int | None = None):
+def rate_limit(request: Request):
+    """The normal limit, used as a FastAPI dependency. It takes only the request: any other argument here would become
+    a query parameter, and a caller could then raise their own limit with ?limit=."""
+    check_rate(request, settings.rate_limit_per_min)
+
+def check_rate(request: Request, limit: int):
     """Simple in-memory sliding window per IP+path prefix. For multi-instance use Redis."""
-    limit = limit or settings.rate_limit_per_min
     parts = request.url.path.split("/")
     key = (request.client.host if request.client else "x") + ":" + (parts[2] if len(parts) > 2 else "")
     q, t = _hits[key], time.time()
