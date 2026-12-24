@@ -40,7 +40,8 @@ const tests = {
   async 'prices: search, closest name, nothing found'({ pg }) {
     await pg.goto(BASE + '/prices'); await pg.getByRole('button', { name: 'CBC' }).click(); await pg.locator('article').first().waitFor()
     await pg.locator('form input').fill('zzqqxx'); await pg.keyboard.press('Enter'); await pg.getByText('No close name in the CGHS list').waitFor()
-    await pg.goto(BASE + '/prices?q=MRI%20knee'); await pg.locator('article').first().waitFor()
+    await pg.goto(BASE + '/prices?q=MRI%20knee'); const card = pg.locator('article').first(); await card.waitFor()
+    for (const x of ['Official rate', /Name match: (high|medium|low)/, 'Our estimate', 'Low confidence', 'No hospital gave us this price.']) ok(await card.getByText(x).first().isVisible(), 'price label missing: ' + x)
   },
   async 'plan: assumptions, budget, weights carry to compare, back'({ pg }) {
     await pg.goto(BASE + '/plan?treatment=cataract_surgery&home=vidisha')
