@@ -114,3 +114,29 @@ def test_ocr_reads_bordered_table():
     buf = io.BytesIO(); im.save(buf, "PNG")
     rows = parse_rows(extract_text(buf.getvalue(), "image/png")[0])
     assert [x["amount"] for x in rows] == [65000, 6000, 140]
+
+def test_ocr_keeps_misread_duplicate_line():
+    from app.services.ocr import parse_rows
+    r = parse_rows("080 1 Rs. 450 = 450/-\nCBC 1 Rs. 450 ₹ 450/-\n14/03/26 1 450 450\n9876543210 2 30 60")
+    assert [x["description"] for x in r] == ["CBC", "CBC"]          # '080' takes its twin's name; date and phone ignored
+    assert r[0]["check"] is True and "check" not in r[1]
+    assert all("_garbled" not in x for x in r)
+
+def test_ocr_twin_names_only_for_typical_misreads():
+    from app.services.ocr import parse_rows
+    names = lambda t: [x["description"] for x in parse_rows(t)]
+    assert names("CBC 1 450 450\ncec 1 450 450") == ["CBC", "CBC"]
+    assert names("cec 1 450 450\nCBC 1 450 450") == ["CBC", "CBC"]
+    assert names("LFT 1 600 600\nKFT 1 600 600") == ["LFT", "KFT"]   # different tests, same price: never merged
+
+def test_ocr_stray_digit_between_money_columns():
+    from app.services.ocr import parse_rows
+    r = parse_rows("Surgeon fees 1 20,000 2 20,000\nDialysis session 2 1 1500 1500")
+    assert (r[0]["description"], r[0]["qty"], r[0]["unit_price"], r[0]["amount"]) == ("Surgeon fees", 1, 20000, 20000)
+    assert r[1]["description"] == "Dialysis session 2" and r[1]["amount"] == 1500
+    assert all(x["qty"] <= 1000 for x in r)
+
+def test_ocr_keeps_real_arithmetic_error_with_stray_digit():
+    from app.services.ocr import parse_rows
+    r = parse_rows("Medicines and consumables 1 3,200 2 3,000")[0]   # bill says 1 x 3,200 = 3,000; '2' is a misread ₹
+    assert (r["description"], r["qty"], r["unit_price"], r["amount"], r["check"]) == ("Medicines and consumables", 1, 3200, 3000, True)
