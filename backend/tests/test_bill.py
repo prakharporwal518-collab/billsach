@@ -78,3 +78,39 @@ def test_bill_rows_say_why_there_is_no_benchmark(client):
             {"description": "Nursing charges", "qty": 1, "unit_price": 900, "amount": 900}]
     r = client.post("/api/bill/check", json={"rows": rows, "city": "bhopal", "category": "private_non_nabh", "ward": "general", "lang": "en"}).json()
     assert [o["why"]["kind"] for o in r["rows"]] == ["vague", "package_component"]
+
+def test_parse_indian_money_formats():
+    from app.services.ocr import parse_rows
+    text = "\n".join([
+        "1 Total Knee Replacement (TKR) package 1 Rs. 1,85,000 = 1,85,000/-",   # serial no, Rs., OCR '=' for ₹, /-
+        "2. Room rent (semi-private) 5 ₹ 3,500.00 ₹ 17,500.00",
+        "X-Ray Knee AP/Lat 14. Rs. 600 ₹ 600/-",                                  # '14.' misread for qty 1
+        "Medicines and consumables 1 3200 3000",                                  # real arithmetic mismatch: keep
+        "७80 1 450 450",                                                          # garbled name, numbers fine
+        "Net Payable: Rs. 3,12,950/-", "Grand Total 3,12,950.00"])
+    r = parse_rows(text)
+    assert [x["amount"] for x in r] == [185000, 17500, 600, 3000, 450]
+    assert r[0]["description"].startswith("Total Knee") and r[1]["description"] == "Room rent (semi-private)"
+    assert r[2]["qty"] == 1 and r[2]["check"] is True
+    assert r[3]["qty"] == 1 and r[3]["unit_price"] == 3200 and r[3]["check"] is True  # kept as billed, person asked to look
+    assert r[4]["check"] is True
+
+def test_ocr_reads_bordered_table():
+    from PIL import Image, ImageDraw, ImageFont
+    import io
+    from app.services.ocr import extract_text, parse_rows
+    f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 26)
+    lines = [("S.No", "Particulars", "Qty", "Rate", "Amount"), ("1", "Knee implant", "1", "65,000.00", "65,000.00"),
+             ("2", "Nursing charges", "5", "1,200.00", "6,000.00"), ("3", "ECG", "1", "140.00", "140.00")]
+    xs = [20, 110, 560, 680, 900]; im = Image.new("RGB", (1150, 60 * len(lines) + 20), "white"); d = ImageDraw.Draw(im)
+    for i, row in enumerate(lines):
+        y = 10 + 60 * i
+        d.line([(10, y), (1140, y)], fill="black", width=3)
+        for x, t in zip(xs, row):
+            d.text((x, y + 15), t, font=f, fill="black")
+    for x in xs + [1140]:
+        d.line([(x - 10, 10), (x - 10, 10 + 60 * len(lines))], fill="black", width=3)
+    d.line([(10, 10 + 60 * len(lines)), (1140, 10 + 60 * len(lines))], fill="black", width=3)
+    buf = io.BytesIO(); im.save(buf, "PNG")
+    rows = parse_rows(extract_text(buf.getvalue(), "image/png")[0])
+    assert [x["amount"] for x in rows] == [65000, 6000, 140]
