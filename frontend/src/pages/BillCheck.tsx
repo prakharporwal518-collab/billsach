@@ -9,7 +9,7 @@ import { SpeakButton, ShareButtons, SITE } from '../components/share'
 import { WhyMatch } from '../components/why-match'
 import { Badge } from '@/components/ui/badge'
 
-type Row = { description: string; qty: number; unit_price: number; amount: number }
+type Row = { description: string; qty: number; unit_price: number; amount: number; check?: boolean }
 const FLAG: Record<string, [string, string]> = {
   duplicate: ['Appears twice', 'दो बार लिखा है'], vague: ['Vague item — ask for details', 'अस्पष्ट — ब्योरा माँगें'],
   arithmetic: ['Qty × rate ≠ amount', 'मात्रा × दर ≠ राशि'], possibly_in_package: ['Possibly included in package', 'शायद पैकेज में शामिल'],
@@ -33,7 +33,7 @@ export default function BillCheck() {
     setErr(null); setRes(null); setSample(null)
     if (f.size > 5 * 1024 * 1024) return setErr(new Error(hi ? 'फ़ाइल 5 MB से बड़ी है' : 'File is larger than 5 MB'))
     const fd = new FormData(); fd.append('file', f)
-    setBusy(hi ? 'बिल पढ़ रहे हैं (OCR)…' : 'Reading your bill (OCR)…')
+    setBusy(hi ? 'बिल पढ़ रहे हैं (OCR)… पहली बार में एक मिनट तक लग सकता है।' : 'Reading your bill (OCR)… The first time can take up to a minute.')
     try { const r = await api('/api/bill/extract', { form: fd }); setRows(r.rows.length ? r.rows : [{ description: '', qty: 1, unit_price: 0, amount: 0 }]); setRaw(r.raw_text) }
     catch (e) { setErr(e) } finally { setBusy('') }
   }
@@ -44,7 +44,7 @@ export default function BillCheck() {
       setRes(r); setTimeout(() => resRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
     } catch (e) { setErr(e) } finally { setBusy('') }
   }
-  const upd = (i: number, k: keyof Row, v: string) => setRows(rs => rs.map((r, j) => j !== i ? r : { ...r, [k]: k === 'description' ? v : Number(v) || 0 }))
+  const upd = (i: number, k: keyof Row, v: string) => setRows(rs => rs.map((r, j) => j !== i ? r : { ...r, check: false, [k]: k === 'description' ? v : Number(v) || 0 }))
   const qText = res?.questions?.join('\n') || ''
   // Shareable report: only line items and rates (no patient or hospital names), wording rules kept, link back.
   const cityName = (meta?.cities || []).find((c: any) => c.id === ctx.city)
@@ -100,7 +100,8 @@ export default function BillCheck() {
       <div className="bg-white border border-rule rounded-xl">
         <div className="grid grid-cols-[4rem_1fr_1fr_3rem] gap-2 px-3 pt-3 pb-1 text-xs font-semibold text-black/60 border-b border-rule">
           <span>{COLS.qty}</span><span>{COLS.unit_price}</span><span>{COLS.amount}</span><span className="sr-only">{hi ? 'हटाएँ' : 'Delete'}</span></div>
-        <ul className="divide-y divide-rule">{rows.map((r, i) => <li key={i} className="px-3 py-3 space-y-2">
+        <ul className="divide-y divide-rule">{rows.map((r, i) => <li key={i} className={`px-3 py-3 space-y-2 ${r.check ? 'bg-saffron-100/70 border-l-4 border-saffron' : ''}`}>
+          {r.check && <p className="text-sm font-semibold text-high">{hi ? 'यह पंक्ति ठीक से नहीं पढ़ी गई होगी। नाम और मात्रा बिल से मिलाकर देखें।' : 'This line may not have been read correctly. Check the name and quantity against your bill.'}</p>}
           <input aria-label={`${hi ? 'विवरण' : 'Description'} ${i + 1}`} className="field font-semibold" value={r.description} onChange={e => upd(i, 'description', e.target.value)} placeholder={hi ? 'विवरण' : 'Description'} />
           <div className="grid grid-cols-[4rem_1fr_1fr_3rem] gap-2">
             {(['qty', 'unit_price', 'amount'] as const).map(k => <input key={k} aria-label={`${COLS[k]} ${i + 1}`} className="field num px-2" type="number" inputMode="decimal" min={0} value={r[k]} onChange={e => upd(i, k, e.target.value)} />)}

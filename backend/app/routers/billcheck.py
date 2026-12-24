@@ -1,5 +1,6 @@
 import json
 from typing import Literal
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -26,7 +27,8 @@ async def extract(file: UploadFile = File(...)):
     if len(data) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(413, f"File too large (max {settings.max_upload_mb} MB)")
     try:
-        text, method = extract_text(data, file.content_type)
+        # OCR is CPU-heavy: run it in a worker thread so the server keeps answering health checks meanwhile
+        text, method = await run_in_threadpool(extract_text, data, file.content_type)
     except ValueError as e:
         raise HTTPException(422, str(e))
     finally:
