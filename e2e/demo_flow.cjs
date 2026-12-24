@@ -56,7 +56,7 @@ const step = (n, m) => console.log(`  ✓ ${n}. ${m}`)
     const d = new Date(Date.now() + 30 * 3600e3); await pg.fill('input[type=datetime-local]', new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16))
     await pg.locator('input[type=datetime-local] + button').click(); await pg.getByText('आने वाले रिमाइंडर').waitFor()
     const [dl] = await Promise.all([pg.waitForEvent('download'), pg.getByRole('button', { name: /\.ics/ }).click()])
-    await expect(dl.suggestedFilename().endsWith('.ics'), 'ics download'); await shot('06-planner'); step(9, 'Plan saved with consent, budget, reminder and .ics')
+    await expect(dl.suggestedFilename().endsWith('.ics'), 'ics download'); if (SHOTS) { await pg.waitForTimeout(5000); await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(300) } await shot('06-planner'); step(9, 'Plan saved with consent, budget, reminder and .ics')
 
     await pg.goto(BASE + '/account'); await pg.getByRole('button', { name: 'मेरा डेटा और खाता मिटाएँ' }).click(); await pg.getByRole('dialog').getByRole('button', { name: 'हाँ, हमेशा के लिए मिटाएँ' }).click(); await pg.waitForURL(BASE + '/')
     step(10, 'Real data deletion works')
